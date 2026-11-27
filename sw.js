@@ -1,4 +1,4 @@
-const V='sos-guard-v8';
+const V='sos-guard-v10';
 const FILES=['./','index.html','style.css','app.js','manifest.json','icon.svg','jsQR.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>Promise.allSettled(FILES.map(f=>c.add(f)))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
