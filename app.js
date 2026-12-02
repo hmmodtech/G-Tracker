@@ -1,5 +1,5 @@
 'use strict';
-const VER='4.7';
+const VER='4.8';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>Date.now(),p2=n=>String(n).padStart(2,'0');
@@ -21,7 +21,7 @@ const dbAll=async p=>{const d=await dbo();return new Promise(res=>{const o=[];co
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 /* ---------- constants ---------- */
 const POSTS={GATE:{ar:'البوابة',en:'Main Gate'},BLDG:{ar:'بجوار المبنى',en:'Beside the Building'}};
-const SH={M:{ar:'صباحية',en:'Morning',from:7,to:15},E:{ar:'مسائية',en:'Evening',from:15,to:23}};
+const SH={M:{ar:'صباحية',en:'Morning',from:7,to:15},E:{ar:'مسائية',en:'Evening',from:15,to:7}};
 const ROLES={guard:['حارس','Guard'],leader:['قائد شفت','Shift Leader'],supervisor:['مشرف','Supervisor'],officer:['أوفيسر','Officer']};
 const ST={n:['عادي','Normal','g'],y:['تنبيه / ملاحظة','Observation','y'],r:['حادث أمني / طارئ','Incident','r']};
 const PWN={grid:['كهرباء الشبكة','Grid'],gen:['مولد','Generator'],sol:['طاقة شمسية','Solar'],none:['لا توجد طاقة','No power']};
@@ -46,7 +46,7 @@ const IL=[['sup','الإشراف والتوزيع','Team Supervision','هل قا
  ['sit','الإلمام بالوضع الأمني','Situational Awareness','هل القائد على دراية بعدد الموظفين/الزوار داخل الموقع وبخطة الإخلاء الطارئ؟']];
 const AL={g:['يقظ ومنتبه تماماً','Fully Alert & Vigilant'],y:['تشتت جزئي (هاتف/حديث جانبي)','Distracted'],r:['نائم أو غائب عن النقطة','Sleeping / Off-Post']};
 const OV={4:['ممتاز','Excellent','g'],3:['جيد','Good','g'],2:['يحتاج تحسين','Needs Improvement','y'],1:['غير مقبول','Unacceptable','r']};
-const LB={'perim.ok':'الأسوار والمداخل','perim.n':'تفاصيل الأسوار','light.ok':'الإضاءة','light.n':'تفاصيل الإضاءة','safety.ok':'معدات السلامة','safety.n':'تفاصيل السلامة','comm.net':'جودة الاتصال بالإنترنت','comm.pwr':'مصدر الطاقة','comm.solar':'شحن الطاقة الشمسية','access.done':'تسجيل الزوار','access.vis':'عدد الزوار','access.veh':'عدد المركبات','status':'الوضع الأمني','ev.time':'وقت الحدث','ev.desc':'وصف الحدث','hand.done':'تسليم العهدة','hand.to':'المستلم','assist.yes':'مساعدة الموظفين','assist.type':'نوع المساعدة','assist.staff':'الموظف/القسم','assist.det':'تفاصيل المساعدة','notes':'الملاحظات','rev.note':'ملاحظة القائد'};
+const LB={'perim.ok':'الأسوار والمداخل','perim.n':'تفاصيل الأسوار','light.ok':'الإضاءة','light.n':'تفاصيل الإضاءة','safety.ok':'معدات السلامة','safety.n':'تفاصيل السلامة','comm.net':'جودة الاتصال بالإنترنت','comm.mbps':'سرعة الإنترنت (Mbps)','comm.pwr':'مصدر الطاقة','comm.solar':'شحن الطاقة الشمسية','access.done':'تسجيل الزوار','access.vis':'عدد الزوار','access.veh':'عدد المركبات','status':'الوضع الأمني','ev.time':'وقت الحدث','ev.desc':'وصف الحدث','hand.done':'تسليم العهدة','hand.to':'المستلم','assist.yes':'مساعدة الموظفين','assist.type':'نوع المساعدة','assist.staff':'الموظف/القسم','assist.det':'تفاصيل المساعدة','notes':'الملاحظات','rev.note':'ملاحظة القائد'};
 const AT={ORIGINAL:['📄','تقرير مناوبة جديد (النسخة الأصلية) · Original'],REVIEWED:['✔','راجعه قائد الشفت · Leader reviewed'],AMENDED:['✏','نسخة معدّلة من المشرف · Amended'],SUBMITTED:['📨','مرفوع للأوفيسر · Submitted']};
 const FOOT='<div class="foot">هذه الأداة صممت لقسم الأمن SOS<br>تصميم Ahmed Abu Jami<br>saftey and security officer - SOS children\'s villages</div>';
 const BK='<button class="b s k" data-a="home">← رجوع</button>',BS='<button class="b s k" data-a="shift">← رجوع للمناوبة</button>';
@@ -59,24 +59,37 @@ const pOf=(u,k)=>u.perm&&k in u.perm?!!u.perm[k]:DEF[u.role].includes(k);
 const hp=k=>ME.role==='officer'?k!=='start':pOf(ME,k);
 const shr=k=>(CFG&&CFG.shifts&&CFG.shifts[k])||[SH[k].from,SH[k].to];
 const inSh=(k,h)=>{const[a,b]=shr(k);return a<b?h>=a&&h<b:h>=a||h<b};
-const fixCfg=()=>{CFG.tasks=CFG.tasks||[];CFG.round=CFG.round||120;CFG.grace=CFG.grace||15;CFG.shifts=CFG.shifts||{M:[7,15],E:[15,23]};CFG.sites=CFG.sites&&CFG.sites.length?CFG.sites:DSITES.slice();CFG.ver=CFG.ver||0;CFG.pend=CFG.pend||0};
+const fixCfg=()=>{CFG.tasks=CFG.tasks||[];CFG.round=CFG.round||45;CFG.grace=CFG.grace||15;CFG.shifts=CFG.shifts||{M:[7,15],E:[15,7]};CFG.sites=CFG.sites&&CFG.sites.length?CFG.sites:DSITES.slice();CFG.ver=CFG.ver||0;CFG.pend=CFG.pend||0;CFG.netw=CFG.netw||2;CFG.nete=CFG.nete||10};
 /* persist = save + bump version + push to cloud */
 const persist=async()=>{CFG.ts=CFG.ver=now();CFG.pend=1;await dbSet('users',USERS);await dbSet('cfg',CFG);pushCfg().then(r=>{if(r==='kept')pullCfg()})};
 const plog=async txt=>{const k=ME.role==='officer'?'priv':'alog';const a=(await dbGet(k))||[];a.push({at:now(),by:ME.name,txt});await dbSet(k,a.slice(-300));if(ME.role!=='officer')notify('🔔 تغيير من '+ROLES[ME.role][0],txt)};
+const GN=['عنان حمد','سليمان الغمري','صهيب شعت','عصام عابد','عبد الدايم الهوبي','أحمد عقل'];
 async function seed(){
  CFG=await dbGet('cfg');
- if(!CFG){CFG={orgKey:'SOSG-2025-KEY',wa:'970567144224',email:'',gs:'',tg:'',round:120,grace:15,shifts:{M:[7,15],E:[15,23]},ver:0,ts:0,pend:0,tasks:[],sites:DSITES.slice()};await dbSet('cfg',CFG)}
+ if(!CFG){CFG={orgKey:'SOSG-2025-KEY',wa:'970567144224',email:'',gs:'',tg:'',round:45,grace:15,shifts:{M:[7,15],E:[15,7]},netw:2,nete:10,ver:0,ts:0,pend:0,tasks:[],sites:DSITES.slice()};await dbSet('cfg',CFG)}
  fixCfg();
  TD=(await dbGet('td'))||{};
  USERS=await dbGet('users');
  if(!USERS){const h=p=>sha(p+CFG.orgKey);USERS=[];
-  for(let i=1;i<=9;i++)USERS.push({id:'G'+i,name:'حارس '+i,role:'guard',pin:await h('1234'),post:i%2?'GATE':'BLDG',sh:i%2?'M':'E'});
-  USERS.push({id:'L1',name:'قائد الشفت الصباحي',role:'leader',pin:await h('2222'),post:'GATE',sh:'M'},
-   {id:'L2',name:'قائد الشفت المسائي',role:'leader',pin:await h('2222'),post:'GATE',sh:'E'},
-   {id:'S1',name:'المشرف',role:'supervisor',pin:await h('0000'),post:'GATE',sh:'M'},
-   {id:'O1',name:'الأوفيسر',role:'officer',pin:await h('9999'),post:'GATE',sh:'M'});
+  for(let i=1;i<=GN.length;i++)USERS.push({id:'G'+i,name:GN[i-1],role:'guard',pin:await h('1234'),post:i%2?'GATE':'BLDG',sh:i%2?'M':'E'});
+  USERS.push({id:'L1',name:'أحمد حمدان',role:'leader',pin:await h('2222'),post:'GATE',sh:'M'},
+   {id:'L2',name:'علي مقداد',role:'leader',pin:await h('2222'),post:'GATE',sh:'E'},
+   {id:'S1',name:'عبد الرحمن زياد شكشك',role:'supervisor',pin:await h('0000'),post:'GATE',sh:'M'},
+   {id:'O1',name:'أحمد أبو جامع',role:'officer',pin:await h('9999'),post:'GATE',sh:'M'});
   await dbSet('users',USERS)}
 }
+/* one-time: apply approved names + timing on the Officer device (only touches values still at old defaults) */
+async function migr48(){
+ if(!ME||ME.role!=='officer'||localStorage.m48)return;
+ const N={G1:GN[0],G2:GN[1],G3:GN[2],G4:GN[3],G5:GN[4],G6:GN[5],L1:'أحمد حمدان',L2:'علي مقداد',S1:'عبد الرحمن زياد شكشك',O1:'أحمد أبو جامع'},
+ D={L1:'قائد الشفت الصباحي',L2:'قائد الشفت المسائي',S1:'المشرف',O1:'الأوفيسر'};for(let i=1;i<=9;i++)D['G'+i]='حارس '+i;
+ let ch=0;
+ USERS.forEach(u=>{if(N[u.id]&&u.name===D[u.id]){u.name=N[u.id];ch++}});
+ const n0=USERS.length;USERS=USERS.filter(u=>!(/^G[789]$/.test(u.id)&&u.name===D[u.id]));if(USERS.length!==n0)ch++;
+ if(CFG.round===120){CFG.round=45;ch++}
+ const e=shr('E');if(e[0]===15&&e[1]===23){CFG.shifts={...CFG.shifts,E:[15,7]};ch++}
+ localStorage.m48='1';
+ if(ch){await persist();await plog('تطبيق الأسماء والتوقيت المعتمدين (4.8)');toast('✔ تم تطبيق الأسماء والتوقيت المعتمدين — تأكد من ☁ رفع الإعدادات',6000)}}
 /* ---------- alerts + archive queue: Google Script -> Telegram + Email + Drive ---------- */
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
 async function postGS(o){const r=await fetch(CFG.gs,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:CFG.orgKey,chat:CFG.tg||'',email:CFG.email||'',...o})});const j=await r.json();if(!j.ok)throw new Error(j.msg||j.err||'خطأ');return j}
@@ -159,6 +172,20 @@ async function shareOut(files,text){
 async function pack(o,name){const d=JSON.stringify(o);const s=await sha(d+CFG.orgKey);return new File([JSON.stringify({d,s})],name,{type:'text/plain'})}
 async function unpack(f){let t;try{t=JSON.parse(await f.text());if(!t.d||!t.s)throw 0}catch(e){throw new Error('ملف غير صالح')}
  if(await sha(t.d+CFG.orgKey)!==t.s)throw new Error('الملف معدّل أو من جهة أخرى');return JSON.parse(t.d)}
+/* ---------- internet speed test ---------- */
+async function speedTest(){
+ const ctl=new AbortController(),t0=performance.now();let got=0;const tm=setTimeout(()=>ctl.abort(),8000);
+ try{const r=await fetch('https://speed.cloudflare.com/__down?bytes=4000000&r='+now(),{cache:'no-store',signal:ctl.signal});
+  if(r.body&&r.body.getReader){const rd=r.body.getReader();for(;;){const x=await rd.read();if(x.done)break;got+=x.value.length}}
+  else got=(await r.arrayBuffer()).byteLength}catch(e){}
+ clearTimeout(tm);const s=(performance.now()-t0)/1000;
+ return got>20000&&s>0?+(got*8/s/1e6).toFixed(1):null}
+ACT.spd=async()=>{const b=$('#bspd'),o=$('#spr');if(!b||!o)return;
+ if(!navigator.onLine){o.textContent='لا يوجد إنترنت — اختر الجودة يدوياً (ضعيف)';return}
+ b.disabled=true;o.textContent='⏳ جاري قياس السرعة (حتى 8 ثوانٍ)…';const m=await speedTest();b.disabled=false;
+ if(m==null){o.textContent='تعذر القياس — اختر الجودة يدوياً';return}
+ $('#mbps').value=m;const k=m<CFG.netw?'w':m<CFG.nete?'g':'e',r=$(`input[name="net"][value="${k}"]`);if(r)r.checked=true;
+ o.textContent='⬇ '+m+' Mbps ← '+NET[k][0]+' · '+NET[k][1];cond()};
 /* ---------- QR scan ---------- */
 function scan(post,cb){
  const want='SOS|'+post;let st,iv,done=0;
@@ -182,7 +209,7 @@ function scan(post,cb){
 V.login=()=>view(`<img class="lg" src="icon.svg" alt="SOS" onerror="this.onerror=null;this.style.display='none'"><div class="card c"><h3>SOS Guard — تسجيل الدخول</h3><select id="lu">${USERS.map(u=>`<option value="${u.id}" ${u.id===localStorage.lu?'selected':''}>${esc(u.name)} — ${ROLES[u.role][0]}</option>`).join('')}</select><input id="lp" type="password" inputmode="numeric" placeholder="الرقم السري PIN" style="margin-top:8px"><button class="b big" data-a="login">دخول</button><small class="mut">v${VER}</small></div>`);
 ACT.login=async()=>{const u=user(gv('lu')),pin=gv('lp'),lk=JSON.parse(localStorage.lk||'{}');
  if(lk.until>now())return toast('الحساب مقفل مؤقتاً، حاول بعد '+Math.ceil((lk.until-now())/60000)+' دقيقة');
- if(await sha(pin+CFG.orgKey)===u.pin){localStorage.lk='{}';localStorage.lu=u.id;ME=u;await dbSet('session',u.id);SHIFT=(await dbGet('shift:'+u.id))||null;TD=(await dbGet('td'))||{};go(SHIFT?'shift':'home');pullCfg()}
+ if(await sha(pin+CFG.orgKey)===u.pin){localStorage.lk='{}';localStorage.lu=u.id;ME=u;await dbSet('session',u.id);await migr48();SHIFT=(await dbGet('shift:'+u.id))||null;TD=(await dbGet('td'))||{};go(SHIFT?'shift':'home');pullCfg()}
  else{lk.n=(lk.n||0)+1;if(lk.n>=5){lk.until=now()+300000;lk.n=0}localStorage.lk=JSON.stringify(lk);toast('الرقم السري غير صحيح')}};
 ACT.logout=async()=>{ME=null;SHIFT=null;await dbDel('session');go('login')};
 ACT.home=()=>go('home');ACT.shift=()=>go('shift');ACT.start=()=>go('start');ACT.incf=()=>go('incf');ACT.endq=()=>go('end');
@@ -211,7 +238,7 @@ $('#fi').onchange=async e=>{const fs=[...e.target.files];if(fs.length&&ME)await 
 V.start=()=>{if(!hp('start'))return go('home');const h=new Date().getHours(),ds=inSh('M',h)?'M':inSh('E',h)?'E':ME.sh;
  view(BK+`<div class="card"><h3>▶ بدء مناوبة</h3><label>موقع التمركز</label>${seg('sp',ME.post,Object.entries(POSTS).map(([k,v])=>[k,v.ar+' · '+v.en]))}<label>المناوبة</label>${seg('ss',ds,Object.entries(SH).map(([k,v])=>{const a=shr(k);return[k,v.ar+' ('+p2(a[0])+'–'+p2(a[1])+')']}))}<button class="b big ok" data-a="sgo">ابدأ</button></div>`)};
 ACT.sgo=async()=>{const post=rv('sp'),sh=rv('ss');if(!post||!sh)return toast('اختر الموقع والمناوبة');const t=now();
- SHIFT={no:`GR-${fD(t).replace(/-/g,'')}-${ME.id}${sh}`,uid:ME.id,uname:ME.name,post,sh,start:t,rounds:[],inc:[],next:t+(CFG.round||120)*60000};
+ SHIFT={no:`GR-${fD(t).replace(/-/g,'')}-${ME.id}${sh}`,uid:ME.id,uname:ME.name,post,sh,start:t,rounds:[],inc:[],next:t+(CFG.round||45)*60000};
  await dbSet('shift:'+ME.id,SHIFT);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}go('shift')};
 const incText=i=>['🚨 SOS PALESTINE — INCIDENT ALERT','Type: '+i.en+' / '+i.ar,'Guard: '+SHIFT.uname,'Site: '+POSTS[SHIFT.post].en,'Time: '+fT(i.t),i.desc?'Details: '+i.desc:'',i.pos?'Location: https://maps.google.com/?q='+i.pos.lat+','+i.pos.lng:''].filter(Boolean).join('\n');
 V.shift=()=>{clearInterval(TICK);const s=SHIFT;
@@ -222,14 +249,14 @@ V.shift=()=>{clearInterval(TICK);const s=SHIFT;
  <div class="grid"><button class="b big" data-a="round">📍 تسجيل جولة</button><button class="b big y" data-a="incf">⚠ تسجيل حادث</button><button class="b big r" data-a="sos">🆘 طوارئ</button><button class="b big ok" data-a="endq">⏹ إنهاء المناوبة</button></div>
  ${taskCard()}<div class="card"><h4>الجولات (${s.rounds.length})</h4>${rl}</div><div class="card"><h4>الحوادث (${s.inc.length})</h4>${il}</div>`);
  tick();TICK=setInterval(tick,1000)};
-function tick(){const s=SHIFT;if(!s||!$('#cd'))return;const iv=(CFG.round||120)*60000,d=s.next-now(),a=Math.abs(d);
+function tick(){const s=SHIFT;if(!s||!$('#cd'))return;const iv=(CFG.round||45)*60000,d=s.next-now(),a=Math.abs(d);
  $('#cd').textContent=(d<0?'-':'')+p2(Math.floor(a/60000))+':'+p2(Math.floor(a%60000/1000));
  $('#cd').className='cdl'+(d<0?' late':d<600000?' warn':'');$('#cdt').textContent=d<0?'الجولة متأخرة!':'للجولة القادمة';
  $('#pb').style.width=Math.max(0,Math.min(100,(1-d/iv)*100))+'%';
  if(d<=0&&(!s.al||now()-s.al>=60000)){s.al=now();beep();toast('⏰ حان وقت الجولة',5000)}
  if(d<-(CFG.grace||15)*60000&&s.esc!==s.next){s.esc=s.next;dbSet('shift:'+s.uid,s);notify('⏰ جولة متأخرة','Guard: '+s.uname+'\nSite: '+POSTS[s.post].en+' / '+POSTS[s.post].ar+'\nمتأخرة '+Math.round(a/60000)+' دقيقة · Late')}}
 ACT.round=()=>scan(SHIFT.post,async r=>{if(!r)return;toast('جاري تحديد الموقع…');const pos=await gps(),late=Math.max(0,Math.round((now()-SHIFT.next)/60000));
- SHIFT.rounds.push({t:now(),manual:!!r.manual,pos,late});SHIFT.next=now()+(CFG.round||120)*60000;await dbSet('shift:'+ME.id,SHIFT);toast('✔ تم تسجيل الجولة');V.shift()});
+ SHIFT.rounds.push({t:now(),manual:!!r.manual,pos,late});SHIFT.next=now()+(CFG.round||45)*60000;await dbSet('shift:'+ME.id,SHIFT);toast('✔ تم تسجيل الجولة');V.shift()});
 ACT.sos=async()=>{if(!confirm('إرسال نداء طوارئ SOS؟'))return;const pos=await gps(),i={ar:'نداء طوارئ SOS',en:'SOS Emergency',sev:'r',t:now(),desc:'',pos,photo:''};
  SHIFT.inc.push(i);await dbSet('shift:'+ME.id,SHIFT);await Promise.race([notify('🆘 SOS',incText(i)),sleep(2500)]);location.href=waLink(incText(i))};
 V.incf=()=>{PH={};view(BS+`<div class="card"><h3>⚠ تسجيل حادث</h3><label>نوع الحدث</label><select id="ity">${INC.map((x,i)=>`<option value="${i}">${x[0]} · ${x[1]}</option>`).join('')}</select><label>الخطورة</label>${seg('isv',INC[0][2],[['y','🟡 تنبيه / ملاحظة','y'],['r','🔴 طارئ','r']])}<label>وقت الحدث</label><input id="itm" type="time" value="${fT(now())}"><label>الوصف والإجراء المتخذ</label><textarea id="ides"></textarea><label>صورة (اختياري) — لا تصوّر الأطفال</label><input type="file" accept="image/*" capture="environment" data-ph="inc"><div id="pv_inc"></div><button class="b big ok" data-a="isave">حفظ</button></div>`)};
@@ -238,11 +265,11 @@ ACT.isave=async()=>{const i=+gv('ity'),P=INC[i],desc=gv('ides').trim();if(i===IN
  const rec={ar:P[0],en:P[1],sev:rv('isv')||P[2],t:d.getTime(),desc,photo:PH.inc||'',pos};
  SHIFT.inc.push(rec);await dbSet('shift:'+ME.id,SHIFT);if(rec.sev==='r')notify('🚨 حادث طارئ',incText(rec));go('shift')};
 /* ---------- checklist form ---------- */
-const dc=()=>({perim:{ok:'',n:''},light:{ok:'',n:''},safety:{ok:'',n:''},comm:{net:'',pwr:'',solar:''},access:{done:'',vis:'',veh:''},status:'',ev:{time:'',desc:'',photo:''},hand:{done:'',to:''},assist:{yes:'',type:'',staff:'',det:''},notes:''});
-function checkForm(c){
+const dc=()=>({perim:{ok:'',n:''},light:{ok:'',n:''},safety:{ok:'',n:''},comm:{net:'',pwr:'',mbps:''},access:{done:'',vis:'',veh:''},status:'',ev:{time:'',desc:'',photo:''},hand:{done:'',to:''},assist:{yes:'',type:'',staff:'',det:''},notes:''});
+function checkForm(c,edit){
  const OK=[[1,'✔ سليم · OK','g'],[0,'✖ يوجد خلل · Defect','r']],YN=[[1,'نعم · Yes'],[0,'لا · No']];let h='';
  Q.forEach(q=>{h+=`<div class="card"><b>${q.ar}<small>${q.en}</small></b><p class="q">${q.q}</p>${seg(q.k,c[q.k].ok,OK)}<div data-if="${q.k}=0"><input id="${q.k}_n" placeholder="اذكر الخلل" value="${esc(c[q.k].n)}" style="margin-top:8px"></div></div>`});
- h+=`<div class="card"><b>وسائل الاتصال والطاقة<small>Comms & Power</small></b><label>جودة الاتصال بالإنترنت</label>${seg('net',c.comm.net,Object.entries(NET).map(([k,v])=>[k,v[0]+' · '+v[1],v[2]]))}<label>حالة الكهرباء / المولد / الطاقة الشمسية</label>${seg('pwr',c.comm.pwr,Object.entries(PWN).map(([k,v])=>[k,v[0]+' · '+v[1]]))}<label>شحن البطارية الشمسية % (اختياري)</label><input id="solar" type="number" inputmode="numeric" value="${esc(c.comm.solar)}"></div>`;
+ h+=`<div class="card"><b>وسائل الاتصال والطاقة<small>Comms & Power</small></b><label>جودة الاتصال بالإنترنت</label>${seg('net',c.comm.net,Object.entries(NET).map(([k,v])=>[k,v[0]+' · '+v[1],v[2]]))}${edit?'':'<button class="b" id="bspd" data-a="spd" style="margin-top:8px">📶 قياس سرعة الإنترنت</button>'}<input type="hidden" id="mbps" value="${esc(c.comm.mbps||'')}"><p class="mut c" id="spr">${c.comm.mbps?'⬇ '+esc(c.comm.mbps)+' Mbps':'اضغط «قياس» لاختيار الجودة تلقائياً، أو اخترها يدوياً'}</p><label>حالة الكهرباء / المولد / الطاقة الشمسية</label>${seg('pwr',c.comm.pwr,Object.entries(PWN).map(([k,v])=>[k,v[0]+' · '+v[1]]))}</div>`;
  h+=`<div class="card"><b>سجل الزوار والمركبات<small>Access Control</small></b><p class="q">هل تم تسجيل كافة الزوار والمركبات الداخلة والخارجة في السجل الورقي؟</p>${seg('acc',c.access.done,YN)}<label>عدد الزوار (اختياري)</label><input id="vis" type="number" inputmode="numeric" value="${esc(c.access.vis)}"><label>عدد المركبات (اختياري)</label><input id="veh" type="number" inputmode="numeric" value="${esc(c.access.veh)}"></div>`;
  h+=`<div class="card"><b>مستوى الوضع الأمني العام<small>Security Status</small></b>${seg('st',c.status,[['n','🟢 عادي — لا حوادث ولا خروقات','g'],['y','🟡 تنبيه / ملاحظة — حدث غير اعتيادي تم التعامل معه','y'],['r','🔴 حادث أمني / طارئ — اختراق، سرقة، قصف، إصابة…','r']])}
  <div data-if="st=y,r"><label>وقت وقوع الحدث</label><input id="evt" type="time" value="${esc(c.ev.time||fT(now()))}"><label>وصف مختصر لما حدث والإجراء الذي اتخذه الحارس</label><textarea id="evd">${esc(c.ev.desc)}</textarea><label>إرفاق صورة (اختياري) — لا تصوّر الأطفال</label><input type="file" accept="image/*" capture="environment" data-ph="ev"><div id="pv_ev">${c.ev.photo?`<img class="th" src="${c.ev.photo}">`:''}</div></div></div>`;
@@ -253,7 +280,7 @@ function checkForm(c){
 function readCheck(prev){const c=dc();let miss='';
  Q.forEach(q=>{const v=rv(q.k);if(v==='')miss=miss||q.ar;c[q.k]={ok:v,n:v==='0'?gv(q.k+'_n').trim():''}});
  const nq=rv('net');if(!nq)miss=miss||'جودة الاتصال بالإنترنت';
- const pw=rv('pwr');if(!pw)miss=miss||'حالة الطاقة';c.comm={net:nq,pwr:pw,solar:gv('solar')};
+ const pw=rv('pwr');if(!pw)miss=miss||'حالة الطاقة';c.comm={net:nq,pwr:pw,mbps:gv('mbps')};if(prev&&prev.comm&&prev.comm.solar)c.comm.solar=prev.comm.solar;
  const ac=rv('acc');if(ac==='')miss=miss||'سجل الزوار والمركبات';c.access={done:ac,vis:gv('vis'),veh:gv('veh')};
  const st=rv('st');if(!st)miss=miss||'مستوى الوضع الأمني';c.status=st;
  if(st&&st!=='n'){const d=gv('evd').trim();if(!d)miss=miss||'وصف الحدث';c.ev={time:gv('evt'),desc:d,photo:PH.ev||(prev&&prev.ev.photo)||''}}
@@ -279,7 +306,7 @@ function secs(r){const c=r.check,st=ST[c.status]||ST.n,S=[],ok=o=>[(o.ok==1?'س�
  if(r.inc.length)S.push({t:['الحوادث المسجلة أثناء المناوبة','Logged Incidents'],r:r.inc.map(i=>[i.ar,i.en,fT(i.t)+' — '+(i.sev==='r'?'طارئ · Emergency':'ملاحظة · Observation')+(i.desc?'\n'+i.desc:'')+(i.pos?'\nGPS '+i.pos.lat+', '+i.pos.lng:''),i.sev,i.photo])});
  const L=Q.map(q=>{const o=ok(c[q.k]);return[q.ar,q.en,o[0],o[1]]});
  const nt=NET[c.comm.net];
- L.push(['جودة الاتصال بالإنترنت','Internet Connection Quality',nt?nt[0]+' · '+nt[1]:'—',nt?nt[2]:'']);
+ L.push(['جودة الاتصال بالإنترنت','Internet Connection Quality',nt?nt[0]+' · '+nt[1]+(c.comm.mbps?'\n⬇ '+c.comm.mbps+' Mbps':''):'—',nt?nt[2]:'']);
  L.push(['حالة الطاقة','Power Status',(PWN[c.comm.pwr]||['—','—']).join(' · ')+(c.comm.solar?'\nالطاقة الشمسية · Solar: '+c.comm.solar+'%':'')]);
  L.push(['سجل الزوار والمركبات','Access Control Log',YNT(c.access.done)+(c.access.vis?'\nالزوار · Visitors: '+c.access.vis:'')+(c.access.veh?'\nالمركبات · Vehicles: '+c.access.veh:''),c.access.done==1?'g':'r']);
  S.push({t:['قائمة الفحص','Checklist'],r:L});
@@ -297,7 +324,7 @@ function waText(r){const c=r.check,E={n:'🟢 NORMAL',y:'🟡 OBSERVATION',r:'�
  if(!notes.length)notes.push('No security incidents reported during the shift.');
  return['🛡️ SOS PALESTINE - GUARD SHIFT REPORT','━━━━━━━━━━━━━━━━━━━━','👤 Guard: '+r.uname,'📍 Site: '+POSTS[r.post].en+' / '+POSTS[r.post].ar,'🕒 Shift: '+SH[r.sh].en+' | '+r.date,'📊 Status: '+E,'✅ CHECKLIST SUMMARY:',
  'Gates & Perimeter: '+(c.perim.ok==1?'Secure':bad(c.perim)),'Lighting: '+(c.light.ok==1?'Operational':bad(c.light)),'Safety Equipment: '+(c.safety.ok==1?'Checked & Ready':bad(c.safety)),
- 'Power: '+(PWN[c.comm.pwr]||['','-'])[1]+(c.comm.solar?' (Solar '+c.comm.solar+'%)':''),'Internet Quality: '+(NET[c.comm.net]||['','-'])[1],
+ 'Power: '+(PWN[c.comm.pwr]||['','-'])[1]+(c.comm.solar?' (Solar '+c.comm.solar+'%)':''),'Internet Quality: '+(NET[c.comm.net]||['','-'])[1]+(c.comm.mbps?' ('+c.comm.mbps+' Mbps)':''),
  'Visitors Logged: '+(c.access.done==1?'Yes':'No')+(c.access.vis?' | Visitors: '+c.access.vis:'')+(c.access.veh?' | Vehicles: '+c.access.veh:''),'Rounds completed: '+r.rounds.length,
  '📝 NOTES / INCIDENTS:',...notes,'🤝 HANDOVER:',c.hand.done==1?'Handed over to: '+c.hand.to+' at '+fT(r.end):'Not handed over',
  'Staff assistance: '+(c.assist.yes==1?'Yes — '+c.assist.type+(c.assist.det?' — '+c.assist.det:''):'No'),'━━━━━━━━━━━━━━━━━━━━','Report No: '+r.no].join('\n')}
@@ -370,10 +397,10 @@ ACT.rev=async no=>{const r=await dbGet('r:'+no);r.rev={by:ME.name,at:now(),note:
  await dbSet('r:'+no,r);go('rep',no)};
 ACT.rdel=async no=>{if(!confirm('حذف التقرير نهائياً؟'))return;await dbDel('r:'+no);await plog('حذف تقرير '+no);go('home')};
 V.edit=async no=>{PH={};const r=await dbGet('r:'+no);
- view(`<button class="b s k" data-a="rep" data-v="${esc(no)}">✖ إلغاء</button><h3>✏ تعديل ${esc(no)}</h3>`+checkForm(r.check)+(r.rev?`<div class="card"><label>ملاحظة القائد</label><textarea id="ln">${esc(r.rev.note)}</textarea></div>`:'')+(ME.role==='supervisor'?`<div class="card"><label>سبب التعديل (إلزامي — يظهر في التقرير)</label><textarea id="rs"></textarea></div>`:'<p class="mut c">تعديل صامت — لا يظهر في التقرير ويُسجَّل في سجلك الخاص</p>')+`<button class="b big ok" data-a="esave" data-v="${esc(no)}">حفظ</button>`)};
+ view(`<button class="b s k" data-a="rep" data-v="${esc(no)}">✖ إلغاء</button><h3>✏ تعديل ${esc(no)}</h3>`+checkForm(r.check,1)+(r.rev?`<div class="card"><label>ملاحظة القائد</label><textarea id="ln">${esc(r.rev.note)}</textarea></div>`:'')+(ME.role==='supervisor'?`<div class="card"><label>سبب التعديل (إلزامي — يظهر في التقرير)</label><textarea id="rs"></textarea></div>`:'<p class="mut c">تعديل صامت — لا يظهر في التقرير ويُسجَّل في سجلك الخاص</p>')+`<button class="b big ok" data-a="esave" data-v="${esc(no)}">حفظ</button>`)};
 ACT.esave=async no=>{const r=await dbGet('r:'+no),rs=gv('rs').trim();if(ME.role==='supervisor'&&!rs)return toast('سبب التعديل إلزامي');
  const nc=readCheck(r.check);if(!nc)return;const ln=r.rev?gv('ln'):null,A=flat(r.check),B=flat(nc),ch=[];
- for(const k in B)if(String(A[k])!==String(B[k]))ch.push({k,f:A[k]==null?'':A[k],t:B[k]});
+ for(const k in B)if(String(A[k]==null?'':A[k])!==String(B[k]))ch.push({k,f:A[k]==null?'':A[k],t:B[k]});
  if(r.rev&&ln!==r.rev.note)ch.push({k:'rev.note',f:r.rev.note,t:ln});
  if(!ch.length&&nc.ev.photo===r.check.ev.photo)return toast('لا توجد تغييرات');
  if(ME.role==='supervisor'){
@@ -443,7 +470,7 @@ V.stats=async()=>{if(!hp('stats'))return go('home');const lim=SP?now()-SP*864e5:
 /* ---------- distribution, tasks & timing ---------- */
 const asgList=()=>USERS.filter(u=>u.role!=='officer'&&(ME.role==='officer'||u.role==='guard'||u.role==='leader'));
 const timeCard=()=>{const m=shr('M'),e=shr('E'),hi=(id,v)=>`<input id="${id}" type="number" inputmode="numeric" min="0" max="24" value="${v}">`;
- return `<div class="card"><h4>⏱ التوقيت</h4><label>مدة الجولة (بالدقائق)</label><input id="trd" type="number" inputmode="numeric" value="${CFG.round||120}"><label>سماح التأخير قبل تنبيه الأوفيسر (بالدقائق)</label><input id="tgr" type="number" inputmode="numeric" value="${CFG.grace||15}"><label>الشفت الصباحي — من الساعة / إلى الساعة (0–24)</label><div class="grid">${hi('tm1',m[0])}${hi('tm2',m[1])}</div><label>الشفت المسائي — من الساعة / إلى الساعة (0–24)</label><div class="grid">${hi('te1',e[0])}${hi('te2',e[1])}</div><button class="b ok" data-a="tsave">💾 حفظ التوقيت</button><p class="mut">يسري على الجولة القادمة وعلى المناوبات الجديدة. ${syncNote()}</p></div>`};
+ return `<div class="card"><h4>⏱ التوقيت</h4><label>مدة الجولة (بالدقائق)</label><input id="trd" type="number" inputmode="numeric" value="${CFG.round||45}"><label>سماح التأخير قبل تنبيه الأوفيسر (بالدقائق)</label><input id="tgr" type="number" inputmode="numeric" value="${CFG.grace||15}"><label>الشفت الصباحي — من الساعة / إلى الساعة (0–24)</label><div class="grid">${hi('tm1',m[0])}${hi('tm2',m[1])}</div><label>الشفت المسائي — من الساعة / إلى الساعة (0–24)</label><div class="grid">${hi('te1',e[0])}${hi('te2',e[1])}</div><button class="b ok" data-a="tsave">💾 حفظ التوقيت</button><p class="mut">الشفت الذي يعبر منتصف الليل: اكتب البداية أكبر من النهاية (مثل 15 إلى 7). يسري على الجولة القادمة وعلى المناوبات الجديدة. ${syncNote()}</p></div>`};
 V.asg=()=>{const A=hp('assign'),T0=hp('time');if(!A&&!T0)return go('home');const L=asgList(),T=CFG.tasks||[];
  const cnt=(s,p)=>L.filter(u=>u.sh===s&&u.post===p).length;
  const PO=Object.entries(POSTS).map(([k,v])=>[k,v.ar]),SO=Object.entries(SH).map(([k,v])=>[k,v.ar]);
@@ -499,13 +526,15 @@ async function importFiles(fs){let ok=0;const bad=[];
  toast('تم استيراد '+ok+(bad.length?' — '+bad.join(' | '):''),6000);go('home')}
 /* ---------- officer settings ---------- */
 V.set=async()=>{const pv=(await dbGet('priv'))||[],show=localStorage.pl==='1',on=(await dbAll('ob:')).length;
- view(BK+`<h3>⚙ الإعدادات <small>v${VER}</small></h3><div class="card"><label>رقم واتساب الأوفيسر (بصيغة دولية)</label><input id="swa" inputmode="numeric" value="${esc(CFG.wa)}"><label>البريد الإلكتروني للأوفيسر</label><input id="sem" type="email" value="${esc(CFG.email)}"><label>فترة الجولة (بالدقائق) — باقي التوقيت في شاشة 🗂</label><input id="srd" type="number" value="${CFG.round||120}"><button class="b" data-a="ssave">حفظ</button></div>
+ view(BK+`<h3>⚙ الإعدادات <small>v${VER}</small></h3><div class="card"><label>رقم واتساب الأوفيسر (بصيغة دولية)</label><input id="swa" inputmode="numeric" value="${esc(CFG.wa)}"><label>البريد الإلكتروني للأوفيسر</label><input id="sem" type="email" value="${esc(CFG.email)}"><label>فترة الجولة (بالدقائق) — باقي التوقيت في شاشة 🗂</label><input id="srd" type="number" value="${CFG.round||45}"><label>الإنترنت «ضعيف» إذا كانت السرعة أقل من (Mbps)</label><input id="snw" type="number" step="0.1" value="${CFG.netw}"><label>الإنترنت «ممتاز» إذا كانت السرعة من (Mbps) فأكثر</label><input id="sne" type="number" step="0.1" value="${CFG.nete}"><button class="b" data-a="ssave">حفظ</button></div>
  <div class="card"><h4>✈ التنبيهات والأرشفة (تلجرام + بريد + Drive)</h4><label>رابط سكربت جوجل (ينتهي بـ /exec)</label><input id="sgs" dir="ltr" value="${esc(CFG.gs||'')}"><label>رقم شات التلجرام (Chat ID)</label><input id="stg" dir="ltr" inputmode="numeric" value="${esc(CFG.tg||'')}"><button class="b" data-a="ssave">حفظ</button><button class="b ok" data-a="stest">🧪 اختبار الإرسال</button><p class="mut">رسائل بانتظار الإرسال: ${on}</p>${on?`<button class="b k" data-a="sflush">إرسال المعلّق الآن</button>`:''}</div>
  <div class="card"><h4>☁ مزامنة الإعدادات</h4><p class="mut">كل تعديل في الحسابات أو التوزيع أو المهام أو الصلاحيات أو التوقيت أو المواقع يُرفع تلقائياً ويسحبه كل جهاز عند فتح التطبيق. رابط السكربت نفسه يصل كل جهاز مرة واحدة عبر ملف إعدادات الفريق.</p><button class="b" data-a="cpush">☁ رفع الإعدادات الحالية الآن</button><button class="b k" data-a="sync">🔄 سحب الإعدادات من السحابة</button><button class="b k" data-a="texp">📤 تصدير إعدادات الفريق (نسخة احتياطية / جهاز جديد)</button></div>
  <div class="card"><h4>📍 مواقع التفتيش</h4>${CFG.sites.map((s,i)=>`<div class="rw"><span>${esc(s.replace('|',' · '))}</span><button class="b s r" data-a="sdel" data-v="${i}">حذف</button></div>`).join('')}<input id="sa" placeholder="الاسم بالعربي" style="margin-top:8px"><input id="se" placeholder="Name in English" style="margin-top:6px"><button class="b" data-a="sadd">إضافة موقع</button></div>
  <div class="card c"><h4>🖨 رموز QR للطباعة (تحتاج إنترنت)</h4><div class="grid">${Object.keys(POSTS).map(k=>`<div><img class="th" style="margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent('SOS|'+k)}" alt="QR"><small>${POSTS[k].ar} — SOS|${k}</small></div>`).join('')}</div></div>
  <div class="card"><h4>🕵 السجل الخاص (يراه الأوفيسر فقط)</h4><button class="b" data-a="plt">${show?'إخفاء السجل':'إظهار السجل'}</button>${show?(pv.length?pv.slice().reverse().map(a=>`<div class="rw"><span>${esc(a.txt)}</span><small>${fDT(a.at)}<br>${esc(a.by)}</small></div>`).join(''):'<p class="mut">السجل فارغ</p>'):''}</div>`)};
-ACT.ssave=async()=>{CFG.wa=gv('swa').replace(/\D/g,'')||CFG.wa;CFG.email=gv('sem').trim();CFG.round=Math.max(5,+gv('srd')||120);CFG.gs=gv('sgs').trim();CFG.tg=gv('stg').trim();GSV=null;await persist();await plog('تعديل إعدادات الأوفيسر');toast('تم الحفظ')};
+ACT.ssave=async()=>{CFG.wa=gv('swa').replace(/\D/g,'')||CFG.wa;CFG.email=gv('sem').trim();CFG.round=Math.max(5,+gv('srd')||CFG.round||45);
+ const w=+gv('snw'),e=+gv('sne');CFG.netw=w>0?w:CFG.netw;CFG.nete=e>CFG.netw?e:Math.max(CFG.nete,CFG.netw+1);
+ CFG.gs=gv('sgs').trim();CFG.tg=gv('stg').trim();GSV=null;await persist();await plog('تعديل إعدادات الأوفيسر');toast('تم الحفظ')};
 ACT.stest=async()=>{await ACT.ssave();if(!CFG.gs)return toast('ألصق رابط السكربت أولاً');toast('جاري الإرسال…');
  try{await postGS({title:'✅ اختبار SOS Guard',text:'✅ SOS Guard test — '+fDT(now())});GSV=null;const g=await gsv();
   toast('تم الإرسال — تحقق من التلجرام والبريد. '+(g>=2?'السكربت v2 ✔ (أرشفة ومزامنة تعمل)':'⚠ السكربت قديم v1: انشر v2 للأرشفة والمزامنة'),7000)}
@@ -523,6 +552,6 @@ ACT.plt=()=>{localStorage.pl=localStorage.pl==='1'?'0':'1';V.set()};
  if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){const b=$('#banner');b.innerHTML='يوجد تحديث جديد <button onclick="location.reload()">تحديث الآن</button>';b.hidden=false}})}
  const sid=await dbGet('session');
- if(sid&&user(sid)){ME=user(sid);SHIFT=(await dbGet('shift:'+sid))||null;go(SHIFT?'shift':'home')}else go('login');
+ if(sid&&user(sid)){ME=user(sid);await migr48();SHIFT=(await dbGet('shift:'+sid))||null;go(SHIFT?'shift':'home')}else go('login');
  flush();pullCfg();
 })();
