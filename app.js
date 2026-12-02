@@ -1,9 +1,10 @@
 'use strict';
-const VER='4.8';
+const VER='4.9';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>Date.now(),p2=n=>String(n).padStart(2,'0');
 const cl=o=>JSON.parse(JSON.stringify(o));
+const BR='<'+'br>';
 const fT=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const fD=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const fDT=t=>fD(t)+' '+fT(t);
@@ -28,8 +29,8 @@ const PWN={grid:['كهرباء الشبكة','Grid'],gen:['مولد','Generator'
 const NET={w:['ضعيف','Weak','y'],g:['جيد','Good','g'],e:['ممتاز','Excellent','g']};
 const STG={guard:'عند الحارس',sent_leader:'أُرسل للقائد',at_leader:'عند القائد',reviewed:'راجعه القائد',sent_sup:'أُرسل للمشرف',at_sup:'عند المشرف',sent_off:'أُرسل للأوفيسر',final:'عند الأوفيسر ✔'};
 const RK=Object.keys(STG),TO={sent_leader:'القائد',sent_sup:'المشرف',sent_off:'الأوفيسر'};
-const PL={start:'بدء المناوبات',imp:'استيراد التقارير',insp:'الجولات التفتيشية',stats:'الإحصائيات',mgr:'إدارة الحسابات',assign:'التوزيع والمهام',texp:'تصدير إعدادات الفريق',edit:'تعديل التقارير',time:'تعديل التوقيت'};
-const DEF={guard:['start'],leader:['start','imp'],supervisor:['start','imp','insp','stats','mgr','assign','texp','edit','time'],officer:['imp','insp','stats','mgr','assign','texp','edit','time']};
+const PL={start:'بدء المناوبات',imp:'استيراد التقارير',insp:'الجولات التفتيشية',stats:'الإحصائيات',mgr:'إدارة الحسابات',assign:'التوزيع والمهام',texp:'تصدير إعدادات الفريق',edit:'تعديل التقارير',time:'تعديل التوقيت',xexp:'تصدير قابل للتعديل (Word/Excel)'};
+const DEF={guard:['start'],leader:['start','imp'],supervisor:['start','imp','insp','stats','mgr','assign','texp','edit','time','xexp'],officer:['imp','insp','stats','mgr','assign','texp','edit','time','xexp']};
 const DSITES=['البوابة الرئيسية|Main Gate','بجوار المبنى|Beside the Building','منطقة الأمهات|Mothers Area','المخازن|Warehouses'];
 const INC=[['محاولة اقتحام / تسلل','Intrusion attempt','r'],['شخص مشبوه','Suspicious person','y'],['إصابة / حالة طبية','Injury / medical case','r'],['حريق / دخان','Fire / smoke','r'],['قصف / إطلاق نار قريب','Shelling / gunfire nearby','r'],['انقطاع الكهرباء','Power outage','y'],['عطل فني','Technical fault','y'],['اقتراب أشخاص من السور','People near the fence','y'],['أخرى','Other','y']];
 const Q=[
@@ -48,11 +49,11 @@ const AL={g:['يقظ ومنتبه تماماً','Fully Alert & Vigilant'],y:['ت
 const OV={4:['ممتاز','Excellent','g'],3:['جيد','Good','g'],2:['يحتاج تحسين','Needs Improvement','y'],1:['غير مقبول','Unacceptable','r']};
 const LB={'perim.ok':'الأسوار والمداخل','perim.n':'تفاصيل الأسوار','light.ok':'الإضاءة','light.n':'تفاصيل الإضاءة','safety.ok':'معدات السلامة','safety.n':'تفاصيل السلامة','comm.net':'جودة الاتصال بالإنترنت','comm.mbps':'سرعة الإنترنت (Mbps)','comm.pwr':'مصدر الطاقة','comm.solar':'شحن الطاقة الشمسية','access.done':'تسجيل الزوار','access.vis':'عدد الزوار','access.veh':'عدد المركبات','status':'الوضع الأمني','ev.time':'وقت الحدث','ev.desc':'وصف الحدث','hand.done':'تسليم العهدة','hand.to':'المستلم','assist.yes':'مساعدة الموظفين','assist.type':'نوع المساعدة','assist.staff':'الموظف/القسم','assist.det':'تفاصيل المساعدة','notes':'الملاحظات','rev.note':'ملاحظة القائد'};
 const AT={ORIGINAL:['📄','تقرير مناوبة جديد (النسخة الأصلية) · Original'],REVIEWED:['✔','راجعه قائد الشفت · Leader reviewed'],AMENDED:['✏','نسخة معدّلة من المشرف · Amended'],SUBMITTED:['📨','مرفوع للأوفيسر · Submitted']};
-const FOOT='<div class="foot">هذه الأداة صممت لقسم الأمن SOS<br>تصميم Ahmed Abu Jami<br>saftey and security officer - SOS children\'s villages</div>';
+const FOOT='<div class="foot">'+['هذه الأداة صممت لقسم الأمن SOS','تصميم Ahmed Abu Jami',"saftey and security officer - SOS children's villages"].join(BR)+'</div>';
 const BK='<button class="b s k" data-a="home">← رجوع</button>',BS='<button class="b s k" data-a="shift">← رجوع للمناوبة</button>';
 const pn=p=>POSTS[p]?POSTS[p].ar+' · '+POSTS[p].en:p,shn=s=>SH[s].ar+' · '+SH[s].en,YNT=v=>v==1?'نعم · Yes':'لا · No';
 /* ---------- state ---------- */
-let CFG,USERS,ME=null,SHIFT=null,INS=null,PH={},PRE={},TICK=0,SP=30,CUR='',TD={},GSV=null,PU=0;
+let CFG,USERS,ME=null,SHIFT=null,INS=null,PH={},PRE={},TICK=0,SP=30,CUR='',TD={},GSV=null,PU=0,XCUR=null;
 const V={},ACT={};
 const user=id=>USERS.find(u=>u.id===id);
 const pOf=(u,k)=>u.perm&&k in u.perm?!!u.perm[k]:DEF[u.role].includes(k);
@@ -100,23 +101,28 @@ async function flush(){if(FL||!CFG||!CFG.gs||!navigator.onLine)return;FL=1;
    try{await postGS(o)}catch(e){it.n=(n||0)+1;if(it.n>=60)await dbDel('ob:'+id);else await dbSet('ob:'+id,it);break}
    await dbDel('ob:'+id)}}catch(e){}
  FL=0}
-async function enq(o){const id=now()+'_'+Math.floor(Math.random()*1000);await dbSet('ob:'+id,{id,t:now(),...o});return flush()}
+async function enq(o){const id=now()+'_'+Math.floor(Math.random()*1000);await dbSet('ob:'+id,{id,t:now(),...o});flush()}
 async function notify(title,text,pdf,name){if(!CFG||!CFG.gs)return;
  const by=ME?'\nBy: '+ME.name+' ('+ROLES[ME.role][1]+')':'';
  return enq({title,text:text+by,pdf:pdf?await b64(pdf):'',name:name||''})}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-/* archive a report version (ORIGINAL / REVIEWED / AMENDED / SUBMITTED) */
+/* content fingerprint (used by the QR verification) */
+const FPK=['no','uid','date','start','end','rounds','inc','tasks','check','amend','rev'];
+async function fpOf(x){const o=x.kind==='insp'?(({arch,...r})=>r)(x):Object.fromEntries(FPK.map(k=>[k,x[k]==null?null:x[k]]));return(await sha(JSON.stringify(o)+CFG.orgKey)).slice(0,12)}
+/* archive a report version (ORIGINAL / REVIEWED / AMENDED / SUBMITTED) - silent: nothing shown to leader/supervisor */
 async function arch(r,tag,o={}){
  if(!CFG||!CFG.gs)return;r.arch=r.arch||{};if(r.arch[tag]&&!o.force)return;r.arch[tag]=now();
  const x=o.view||cl(r);
- try{const nm=r.no+'-'+tag,pdf=await repPDF(x),sf=await pack(x,nm+'.txt'),red=x.check.status==='r',by=ME?'\nBy: '+ME.name+' ('+ROLES[ME.role][1]+')':'';
-  await enq({kind:'archive',title:(red?'🔴 ':AT[tag][0]+' ')+AT[tag][1]+' — '+r.no,text:(o.text?o.text+'\n\n':'')+waText(x)+by,pdf:await b64(pdf),name:nm+'.pdf',sealed:await b64(sf),sname:nm+'.txt',month:String(r.date).slice(0,7)})
- }catch(e){}}
+ try{const nm=r.no+'-'+tag,pdf=await repPDF(x),sf=await pack(x,nm+'.txt'),red=x.check.status==='r',by=ME?'\nBy: '+ME.name+' ('+ROLES[ME.role][1]+')':'',h=await fpOf(x);
+  await enq({kind:'archive',title:(red?'🔴 ':AT[tag][0]+' ')+AT[tag][1]+' — '+r.no,text:(o.text?o.text+'\n\n':'')+waText(x)+by,pdf:await b64(pdf),name:nm+'.pdf',sealed:await b64(sf),sname:nm+'.txt',month:String(r.date).slice(0,7),
+   reg:{no:r.no,tag,h,at:now(),sum:{n:x.uname,d:x.date,s:x.check.status,rd:x.rounds.length,am:x.amend.length}}})
+ }catch(e){delete r.arch[tag]}}
 async function archI(i){
  if(!CFG||!CFG.gs||(i.arch&&i.arch.ORIG))return;i.arch={ORIG:now()};const x=cl(i);
- try{const nm=i.id,pdf=await ipdf(x),sf=await pack(x,nm+'.txt'),by=ME?'\nBy: '+ME.name+' ('+ROLES[ME.role][1]+')':'';
-  await enq({kind:'archive',title:'🔍 تقرير تفتيش · Inspection — '+i.id,text:iWa(x)+by,pdf:await b64(pdf),name:nm+'.pdf',sealed:await b64(sf),sname:nm+'.txt',month:fD(i.arr).slice(0,7)})
- }catch(e){}}
+ try{const nm=i.id,pdf=await ipdf(x),sf=await pack(x,nm+'.txt'),by=ME?'\nBy: '+ME.name+' ('+ROLES[ME.role][1]+')':'',h=await fpOf(x);
+  await enq({kind:'archive',title:'🔍 تقرير تفتيش · Inspection — '+i.id,text:iWa(x)+by,pdf:await b64(pdf),name:nm+'.pdf',sealed:await b64(sf),sname:nm+'.txt',month:fD(i.arr).slice(0,7),
+   reg:{no:i.id,tag:'ORIG',h,at:now(),sum:{n:i.whoName,d:fD(i.arr),s:i.ov,by:i.by}}})
+ }catch(e){delete i.arch}}
 /* ---------- settings sync (cloud) ---------- */
 async function gsv(){if(GSV)return GSV;try{const j=await(await fetch(CFG.gs)).json();GSV=j.v||1}catch(e){return 0}return GSV}
 async function pushCfg(){
@@ -141,8 +147,8 @@ async function pullCfg(force){
   if(!j.ok)return'err';if(j.none)return'none';
   if(Number(j.ver)>(CFG.ver||0)){await applyCfg(j.data,Number(j.ver));return'updated'}
   return'same'}catch(e){return'err'}finally{PU=0}}
-const syncMsg=r=>({ok:'✔ تم رفع الإعدادات للسحابة',pushed:'✔ تم رفع تعديلاتك',updated:'✔ تم تحديث الإعدادات من السحابة',same:'✔ الإعدادات محدّثة',none:'لا توجد إعدادات في السحابة بعد (يرفعها الأوفيسر أو المشرف)',v1:'سكربت جوجل قديم (v1) — يجب نشر النسخة v2',offline:'لا يوجد إنترنت',nogs:'رابط السكربت غير مضبوط — استورد إعدادات الفريق مرة واحدة',kept:'سُحبت نسخة أحدث من جهاز آخر',err:'تعذر الاتصال بالسكربت',busy:'جارٍ العمل…',pend:'سجّل الدخول أولاً'}[r]||r);
-const syncNote=()=>CFG.gs?'تُرسل التعديلات تلقائياً لباقي الأجهزة عند توفر الإنترنت (يلزم سكربت v2). زر 🔄 في القائمة يسحب آخر إعدادات فوراً.':'رابط السكربت غير مضبوط — استخدم «تصدير إعدادات الفريق» لإيصال التعديلات.';
+const syncMsg=r=>({ok:'✔ تم رفع الإعدادات للسحابة',pushed:'✔ تم رفع تعديلاتك',updated:'✔ تم تحديث الإعدادات من السحابة',same:'✔ الإعدادات محدّثة',none:'لا توجد إعدادات في السحابة بعد (يرفعها الأوفيسر أو المشرف)',v1:'سكربت جوجل قديم (v1) — يجب نشر النسخة v3',offline:'لا يوجد إنترنت',nogs:'رابط السكربت غير مضبوط — استورد إعدادات الفريق مرة واحدة',kept:'سُحبت نسخة أحدث من جهاز آخر',err:'تعذر الاتصال بالسكربت',busy:'جارٍ العمل…',pend:'سجّل الدخول أولاً'}[r]||r);
+const syncNote=()=>CFG.gs?'تُرسل التعديلات تلقائياً لباقي الأجهزة عند توفر الإنترنت (يلزم سكربت v2 أو أحدث). زر 🔄 في القائمة يسحب آخر إعدادات فوراً.':'رابط السكربت غير مضبوط — استخدم «تصدير إعدادات الفريق» لإيصال التعديلات.';
 setInterval(flush,60000);setInterval(()=>pullCfg(),300000);
 addEventListener('online',()=>{flush();pullCfg()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CFG){flush();pullCfg()}});
@@ -186,14 +192,14 @@ ACT.spd=async()=>{const b=$('#bspd'),o=$('#spr');if(!b||!o)return;
  if(m==null){o.textContent='تعذر القياس — اختر الجودة يدوياً';return}
  $('#mbps').value=m;const k=m<CFG.netw?'w':m<CFG.nete?'g':'e',r=$(`input[name="net"][value="${k}"]`);if(r)r.checked=true;
  o.textContent='⬇ '+m+' Mbps ← '+NET[k][0]+' · '+NET[k][1];cond()};
-/* ---------- QR scan ---------- */
+/* ---------- QR scan (post=null → any QR) ---------- */
 function scan(post,cb){
- const want='SOS|'+post;let st,iv,done=0;
+ const any=!post,want='SOS|'+post;let st,iv,done=0;
  const ov=document.createElement('div');ov.className='ov';
- ov.innerHTML='<video playsinline muted autoplay></video><div class="sc"><b>وجّه الكاميرا إلى QR «'+POSTS[post].ar+'»</b><div><button class="b" id="sm">تأكيد يدوي</button><button class="b k" id="sx">إلغاء</button></div></div>';
+ ov.innerHTML='<video playsinline muted autoplay></video><div class="sc"><b>'+(any?'وجّه الكاميرا إلى QR التحقق في التقرير':'وجّه الكاميرا إلى QR «'+POSTS[post].ar+'»')+'</b><div>'+(any?'':'<button class="b" id="sm">تأكيد يدوي</button>')+'<button class="b k" id="sx">إلغاء</button></div></div>';
  document.body.appendChild(ov);
  const end=r=>{if(done)return;done=1;clearInterval(iv);st&&st.getTracks().forEach(t=>t.stop());ov.remove();cb(r)};
- $('#sx',ov).onclick=()=>end(null);$('#sm',ov).onclick=()=>end({manual:true});
+ $('#sx',ov).onclick=()=>end(null);const sm=$('#sm',ov);if(sm)sm.onclick=()=>end({manual:true});
  const v=$('video',ov),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(async s=>{
   if(done){s.getTracks().forEach(t=>t.stop());return}
@@ -202,11 +208,51 @@ function scan(post,cb){
   iv=setInterval(async()=>{if(busy||done||!v.videoWidth)return;busy=1;let t=null;
    try{if(bd){const r=await bd.detect(v);if(r[0])t=r[0].rawValue}
     else if(window.jsQR){const k=Math.min(1,640/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);const q=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);if(q)t=q.data}}catch(e){}
-   busy=0;if(t){if(t.trim()===want)end({manual:false});else toast('هذا QR لموقع آخر: '+t,1500)}},300);
- }).catch(()=>toast('تعذر فتح الكاميرا — استخدم التأكيد اليدوي'));
+   busy=0;if(t){if(any)end({text:t});else if(t.trim()===want)end({manual:false});else toast('هذا QR لموقع آخر: '+t,1500)}},300);
+ }).catch(()=>toast(any?'تعذر فتح الكاميرا — الصق الرمز يدوياً':'تعذر فتح الكاميرا — استخدم التأكيد اليدوي'));
 }
+/* ---------- QR generator (offline, byte mode, ECC M, versions 1-10) ---------- */
+function qrMat(text){
+ const data=[...new TextEncoder().encode(text)],EC=[0,[10,1],[16,1],[26,1],[18,2],[24,2],[16,4],[18,4],[22,4],[22,5],[26,5]],TOT=[0,26,44,70,100,134,172,196,242,292,346],AP=[0,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+ let v=1;for(;v<=10;v++)if(data.length*8+4+(v<10?8:16)<=(TOT[v]-EC[v][0]*EC[v][1])*8)break;
+ if(v>10)return null;
+ const nb=EC[v][1],ec=EC[v][0],cap=TOT[v]-ec*nb,n=17+4*v;
+ const bits=[],put=(a,l)=>{for(let i=l-1;i>=0;i--)bits.push((a>>>i)&1)};
+ put(4,4);put(data.length,v<10?8:16);data.forEach(b=>put(b,8));put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+ const cw=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=b<<1|bits[i+j];cw.push(b)}
+ for(let p=0xEC;cw.length<cap;p^=0xFD)cw.push(p);
+ const ex=[],lg=[];for(let i=0,x=1;i<255;i++){ex[i]=x;lg[x]=i;x<<=1;if(x&256)x^=285}
+ const mul=(a,b)=>a&&b?ex[(lg[a]+lg[b])%255]:0;
+ const rs=(d,k)=>{let g=[1];for(let i=0;i<k;i++){const h=Array(g.length+1).fill(0);g.forEach((c,j)=>{h[j]^=c;h[j+1]^=mul(c,ex[i])});g=h}
+  const r=Array(k).fill(0);d.forEach(b=>{const f=b^r.shift();r.push(0);for(let i=0;i<k;i++)r[i]^=mul(g[i+1],f)});return r};
+ const L=cap%nb,sz=Math.floor(cap/nb),blocks=[],ecs=[];let pp=0;
+ for(let i=0;i<nb;i++){const s=sz+(i>=nb-L?1:0),d=cw.slice(pp,pp+s);pp+=s;blocks.push(d);ecs.push(rs(d,ec))}
+ const fin=[];for(let i=0;i<=sz;i++)blocks.forEach(b=>{if(i<b.length)fin.push(b[i])});
+ for(let i=0;i<ec;i++)ecs.forEach(e=>fin.push(e[i]));
+ const M=Array.from({length:n},()=>Array(n).fill(0)),F=Array.from({length:n},()=>Array(n).fill(0)),
+ set=(x,y,d)=>{if(x>=0&&y>=0&&x<n&&y<n){M[y][x]=d?1:0;F[y][x]=1}};
+ for(let i=0;i<n;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+ const fd=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy));set(cx+dx,cy+dy,d!==2&&d!==4)}};
+ fd(3,3);fd(n-4,3);fd(3,n-4);
+ const ap=AP[v];ap.forEach((a,i)=>ap.forEach((b,j)=>{if((i===0&&j===0)||(i===0&&j===ap.length-1)||(i===ap.length-1&&j===0))return;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(a+dx,b+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}));
+ const fmt=m=>{let r=m;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=(m<<10|r)^0x5412,g=i=>(b>>>i)&1;
+  for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+  for(let i=0;i<8;i++)set(n-1-i,8,g(i));for(let i=8;i<15;i++)set(8,n-15+i,g(i));set(8,n-8,1)};
+ fmt(0);
+ if(v>=7){let r=v;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const vb=v<<12|r;for(let i=0;i<18;i++){const b=(vb>>>i)&1,a=n-11+i%3,c=Math.floor(i/3);set(a,c,b);set(c,a,b)}}
+ let bi=0;for(let r=n-1;r>=1;r-=2){if(r===6)r=5;for(let t=0;t<n;t++)for(let j=0;j<2;j++){const x=r-j,y=((r+1)&2)===0?n-1-t:t;if(!F[y][x]&&bi<fin.length*8){M[y][x]=(fin[bi>>>3]>>>(7-(bi&7)))&1;bi++}}}
+ const MF=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+ const am=m=>{for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!F[y][x]&&MF[m](x,y))M[y][x]^=1};
+ const pen=()=>{let p=0;for(let a=0;a<2;a++)for(let i=0;i<n;i++){let run=0,c=-1;for(let j=0;j<n;j++){const m=a?M[j][i]:M[i][j];if(m===c){run++;if(run===5)p+=3;else if(run>5)p++}else{c=m;run=1}}}
+  for(let y=0;y<n-1;y++)for(let x=0;x<n-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3}return p};
+ let best=0,bp=1e9;for(let m=0;m<8;m++){am(m);const p=pen();if(p<bp){bp=p;best=m}am(m)}
+ am(best);fmt(best);return M}
+/* self-test: decode our own QR with jsQR; if it fails the QR is not printed */
+function qrOK(t,M){if(!window.jsQR)return true;try{const n=M.length,ms=6,q=4,s=(n+2*q)*ms,c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,s,s);g.fillStyle='#000';
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(M[y][x])g.fillRect((q+x)*ms,(q+y)*ms,ms,ms);
+ const d=g.getImageData(0,0,s,s),r=jsQR(d.data,s,s);return!!r&&r.data===t}catch(e){return false}}
 /* ---------- login ---------- */
-V.login=()=>view(`<img class="lg" src="icon.svg" alt="SOS" onerror="this.onerror=null;this.style.display='none'"><div class="card c"><h3>SOS Guard — تسجيل الدخول</h3><select id="lu">${USERS.map(u=>`<option value="${u.id}" ${u.id===localStorage.lu?'selected':''}>${esc(u.name)} — ${ROLES[u.role][0]}</option>`).join('')}</select><input id="lp" type="password" inputmode="numeric" placeholder="الرقم السري PIN" style="margin-top:8px"><button class="b big" data-a="login">دخول</button><small class="mut">v${VER}</small></div>`);
+V.login=()=>view(`<img class="lg" src="icon.svg" alt="SOS" onerror="this.onerror=null;this.style.display='none'"><div class="card c"><h3>SOS Guard — تسجيل الدخول</h3><select id="lu">${USERS.map(u=>`<option value="${u.id}" ${u.id===localStorage.lu?'selected':''}>${esc(u.name)} — ${ROLES[u.role][0]}</option>`).join('')}</select><input id="lp" type="password" inputmode="numeric" placeholder="الرقم السري PIN" style="margin-top:8px"><button class="b big" data-a="login">دخول</button><button class="b k" data-a="vfy" style="margin-top:8px">🔎 التحقق من تقرير</button><small class="mut">v${VER}</small></div>`);
 ACT.login=async()=>{const u=user(gv('lu')),pin=gv('lp'),lk=JSON.parse(localStorage.lk||'{}');
  if(lk.until>now())return toast('الحساب مقفل مؤقتاً، حاول بعد '+Math.ceil((lk.until-now())/60000)+' دقيقة');
  if(await sha(pin+CFG.orgKey)===u.pin){localStorage.lk='{}';localStorage.lu=u.id;ME=u;await dbSet('session',u.id);await migr48();SHIFT=(await dbGet('shift:'+u.id))||null;TD=(await dbGet('td'))||{};go(SHIFT?'shift':'home');pullCfg()}
@@ -214,7 +260,7 @@ ACT.login=async()=>{const u=user(gv('lu')),pin=gv('lp'),lk=JSON.parse(localStora
 ACT.logout=async()=>{ME=null;SHIFT=null;await dbDel('session');go('login')};
 ACT.home=()=>go('home');ACT.shift=()=>go('shift');ACT.start=()=>go('start');ACT.incf=()=>go('incf');ACT.endq=()=>go('end');
 ACT.insp=()=>go('insp');ACT.inl=()=>go('inl');ACT.mgr=()=>go('mgr');ACT.set=()=>go('set');ACT.stats=()=>go('stats');ACT.asg=()=>go('asg');
-ACT.rep=n=>go('rep',n);ACT.ins=n=>go('ins',n);ACT.edit=n=>go('edit',n);
+ACT.rep=n=>go('rep',n);ACT.ins=n=>go('ins',n);ACT.edit=n=>go('edit',n);ACT.cmp=n=>go('cmp',n);ACT.vfy=()=>go('vfy');
 ACT.snd=()=>{localStorage.snd=localStorage.snd==='0'?'1':'0';toast(localStorage.snd==='0'?'🔕 صوت التنبيه مكتوم (الاهتزاز يعمل)':'🔔 صوت التنبيه مفعّل');V.shift()};
 ACT.sync=async()=>{toast('جاري المزامنة…');const r=await pullCfg(true);toast(syncMsg(r),4000)};
 /* ---------- tasks (card shown to the assignee) ---------- */
@@ -229,7 +275,7 @@ V.home=async()=>{
  if(SHIFT)h+=`<button class="b big ok" data-a="shift">⏱ العودة إلى المناوبة الجارية</button>`;else if(hp('start'))h+=`<button class="b big" data-a="start">▶ بدء مناوبة</button>`;
  h+=taskCard();
  if(hp('insp'))h+=`<div class="grid"><button class="b big" data-a="insp">🔍 جولة تفتيشية</button><button class="b big" data-a="inl">📋 سجل التفتيش</button></div>`;
- h+=`<div class="grid">`+(hp('imp')?B('imp','📥 استيراد تقرير','rep'):'')+B('imp','🔄 استيراد إعدادات الفريق','team')+(CFG.gs?B('sync','☁ مزامنة الإعدادات'):'')+(hp('stats')?B('stats','📊 الإحصائيات'):'')+(hp('assign')||hp('time')?B('asg','🗂 التوزيع والمهام والتوقيت'):'')+(hp('mgr')?B('mgr','👥 الحسابات'):'')+(hp('texp')?B('texp','📤 تصدير إعدادات الفريق'):'')+(ME.role==='officer'?B('set','⚙ الإعدادات'):'')+`</div>`;
+ h+=`<div class="grid">`+(hp('imp')?B('imp','📥 استيراد تقرير','rep'):'')+B('imp','🔄 استيراد إعدادات الفريق','team')+(CFG.gs?B('sync','☁ مزامنة الإعدادات'):'')+B('vfy','🔎 التحقق من تقرير')+(hp('stats')?B('stats','📊 الإحصائيات'):'')+(hp('assign')||hp('time')?B('asg','🗂 التوزيع والمهام والتوقيت'):'')+(hp('mgr')?B('mgr','👥 الحسابات'):'')+(hp('texp')?B('texp','📤 تصدير إعدادات الفريق'):'')+(ME.role==='officer'?B('set','⚙ الإعدادات'):'')+`</div>`;
  h+=`<h4>التقارير</h4>`+(reps.length?reps.map(r=>`<div class="card li" data-a="rep" data-v="${esc(r.no)}"><b>${esc(r.uname)}</b> <span class="${ST[r.check.status][2]}">●</span> <span class="pill">${STG[r.stage]}</span><small>${esc(r.no)} · ${pn(r.post)}</small></div>`).join(''):'<p class="mut c">لا توجد تقارير بعد</p>');
  view(h)};
 ACT.imp=k=>{if(k==='rep'&&!hp('imp'))return toast('لا تملك صلاحية استيراد التقارير');const f=$('#fi');f.dataset.k=k;f.value='';f.click()};
@@ -291,10 +337,10 @@ function readCheck(prev){const c=dc();let miss='';
  if(miss){toast('أكمل: '+miss,3500);return null}return c}
 V.end=()=>{PH={};const c=dc();c.status=SHIFT.inc.some(i=>i.sev==='r')?'r':SHIFT.inc.length?'y':'';
  view(BS+`<h3>⏹ إنهاء المناوبة — قائمة الفحص</h3><p class="mut">الجولات المنجزة: ${SHIFT.rounds.length} · الحوادث المسجلة: ${SHIFT.inc.length}</p>`+checkForm(c)+`<button class="b big ok" data-a="fin">✔ إنهاء وإنشاء التقرير</button>`)};
-ACT.fin=async()=>{const c=readCheck();if(!c)return;const s=SHIFT,end=now();
+ACT.fin=async()=>{const c=readCheck();if(!c)return;const s=SHIFT,end=now();toast('جاري إنشاء التقرير…',4000);
  const tk=(CFG.tasks||[]).filter(t=>(t.to==='ALL'||t.to===ME.id)&&TD[t.id]>=s.start).map(t=>({text:t.text,t:TD[t.id]}));
  const r={kind:'rep',no:s.no,uid:s.uid,uname:s.uname,role:ME.role,post:s.post,sh:s.sh,date:fD(s.start),start:s.start,end,rounds:s.rounds,inc:s.inc,tasks:tk,check:c,stage:'guard',amend:[],orig:null,rev:null,log:[],arch:{}};
- arch(r,'ORIGINAL');
+ await arch(r,'ORIGINAL');
  await dbSet('r:'+r.no,r);await dbDel('shift:'+ME.id);SHIFT=null;go('rep',r.no)};
 /* ---------- report content ---------- */
 const flat=(o,p='',out={})=>{for(const k in o){if(k==='photo')continue;const v=o[k];if(v&&typeof v==='object')flat(v,p+k+'.',out);else out[p+k]=v}return out};
@@ -355,6 +401,14 @@ class Doc{
   x.fillStyle='#678';x.font='20px '+FF;yy-=6;le.forEach(l=>{x.fillText(l,this.W-this.M-14,yy);yy+=28});
   yy=y+36;x.fillStyle={g:'#08843f',r:'#c4122f',y:'#a87400'}[col]||'#111';x.font=(col?'bold ':'')+'26px '+FF;vl.forEach(l=>{x.fillText(l,this.M+vw+14,yy);yy+=36});this.y+=h}
  async img(src,mw=520,mh=380){const i=await li(src);if(!i)return;const k=Math.min(mw/i.width,mh/i.height,1),w=i.width*k,h=i.height*k;this.need(h+30);this.x.drawImage(i,this.W-this.M-w-10,this.y+10,w,h);this.y+=h+24}
+ verif(vf){this.need(300);const x=this.x,W=this.W-2*this.M,y=this.y+24,H=260,M=qrMat(vf.url),ok=M&&qrOK(vf.url,M);
+  x.fillStyle='#f2f8fc';x.fillRect(this.M,y,W,H);x.strokeStyle='#cfe0ea';x.lineWidth=1;x.strokeRect(this.M,y,W,H);
+  if(ok){const n=M.length,q=4,ms=Math.max(2,Math.floor(240/(n+2*q))),s=(n+2*q)*ms;x.fillStyle='#fff';x.fillRect(this.M+10,y+10,s,s);x.fillStyle='#000';
+   for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(M[j][i])x.fillRect(this.M+10+(q+i)*ms,y+10+(q+j)*ms,ms,ms)}
+  const T=[['bold 30px','رمز التحقق · Verification','#0b2a44'],['24px','امسح الرمز من تطبيق SOS Guard ← «🔎 التحقق من تقرير»','#345'],['20px','Scan with the SOS Guard app → "Verify a report"','#678'],['24px','نوع النسخة · Version: '+vf.lab,'#0b2a44']];
+  let yy=y+52;T.forEach(t=>{x.font=t[0]+' '+FF;x.fillStyle=t[2];x.fillText(t[1],this.W-this.M-18,yy);yy+=44});
+  x.direction='ltr';x.textAlign='right';x.font='20px '+FF;x.fillStyle='#678';x.fillText(vf.code,this.W-this.M-18,yy);x.direction='rtl';
+  this.y=y+H}
  async blob(){const n=this.pg.length,out=[];
   this.pg.forEach((c,i)=>{const x=c.getContext('2d');x.direction='rtl';x.textAlign='center';x.fillStyle='#e8f0f5';x.fillRect(0,this.H-120,this.W,120);x.fillStyle='#456';x.font='20px '+FF;
    x.fillText('هذه الأداة صممت لقسم الأمن SOS / تصميم Ahmed Abu Jami',this.W/2,this.H-78);x.fillText("saftey and security officer - SOS children's villages",this.W/2,this.H-48);x.fillText((i+1)+' / '+n,this.W/2,this.H-18)});
@@ -370,8 +424,10 @@ function buildPDF(pages){const enc=new TextEncoder(),parts=[],off=[];let len=0;
   off[a+2]=len;add(`${a+2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.jpg.length}>>\nstream\n`);add(p.jpg);add('\nendstream\nendobj\n')});
  const tot=3+3*N,xr=len;add(`xref\n0 ${tot}\n0000000000 65535 f \n`);for(let i=1;i<tot;i++)add(String(off[i]).padStart(10,'0')+' 00000 n \n');
  add(`trailer\n<</Size ${tot}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
-async function mkPDF(S,ar,en,no,col){const d=new Doc();await d.head(ar,en,no,col);for(const s of S){d.sec(s.t[0],s.t[1]);let k=0;for(const x of s.r){d.row(x[0],x[1],x[2],x[3],k++%2);if(x[4])await d.img(x[4])}}return d.blob()}
-const repPDF=r=>mkPDF(secs(r),'تقرير مناوبة حارس','Guard Shift Report',r.no,{n:'#00b86b',y:'#ffc400',r:'#e0102f'}[r.check.status]||'#00b86b');
+async function mkPDF(S,ar,en,no,col,vf){const d=new Doc();await d.head(ar,en,no,col);for(const s of S){d.sec(s.t[0],s.t[1]);let k=0;for(const x of s.r){d.row(x[0],x[1],x[2],x[3],k++%2);if(x[4])await d.img(x[4])}}if(vf)d.verif(vf);return d.blob()}
+const vlab=r=>r.amend.length?'معدّلة · Amended':r.rev?'مراجعة القائد · Reviewed':'أصلية · Original';
+const vfo=async(x,id,lab)=>{const h=await fpOf(x);return{url:location.origin+location.pathname+'?v='+id+'.'+h,code:id+'.'+h,lab}};
+const repPDF=async r=>mkPDF(secs(r),'تقرير مناوبة حارس','Guard Shift Report',r.no,{n:'#00b86b',y:'#ffc400',r:'#e0102f'}[r.check.status]||'#00b86b',await vfo(r,r.no,vlab(r)));
 async function prepare(id,pdfFn,fileObj,label){PRE={id};const b=await pdfFn();if(PRE.id!==id)return;PRE.pdf=new File([b],id+'.pdf',{type:'application/pdf'});
  const e=$('#bpdf');if(e){e.disabled=false;e.textContent='📄 مشاركة PDF'}
  if(fileObj){PRE.copy=fileObj;PRE.file=await pack(fileObj,id+'.txt');const s=$('#bsend');if(s&&PRE.id===id){s.disabled=false;s.textContent=label}}}
@@ -381,19 +437,33 @@ ACT.send=async()=>{if(!PRE.file||!PRE.pdf)return;const c=PRE.copy,pdf=PRE.pdf,fi
  if(!ok)return;
  if(c.kind==='rep'){if(c.stage==='sent_off')arch(c,'SUBMITTED');await dbSet('r:'+c.no,c);toast('تم — حالة التقرير: '+STG[c.stage]);go('rep',c.no)}
  else{archI(c);await dbSet('i:'+c.id,c);toast('تمت المشاركة')}};
+/* ---------- editable administrative export (Word / Excel) ---------- */
+function xout(k){if(!XCUR||!hp('xexp'))return toast('لا تملك صلاحية التصدير القابل للتعديل');
+ const w=k==='w',id=XCUR.id,ban='⚠ نسخة إدارية قابلة للتعديل — غير رسمية · Editable administrative copy — NOT an official document',
+ rows=XCUR.S.map(s=>`<tr><td colspan="3" bgcolor="#0b3a5c"><b><font color="#ffffff">${esc(s.t[0])} · ${esc(s.t[1])}</font></b></td></tr>`+s.r.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td><td>${esc(x[2]==null||x[2]===''?'—':x[2]).split('\n').join(BR)}</td></tr>`).join('')).join(''),
+ html='\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><title>'+esc(id)+'</title></head><body dir="rtl" style="font-family:Arial"><h2 style="color:#c4122f">'+ban+'</h2><p>SOS Guard — '+esc(id)+' — '+esc(ME.name)+' — '+fDT(now())+'</p><table dir="rtl" border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%">'+rows+'</table><h3 style="color:#c4122f">'+ban+'</h3></body></html>';
+ dl(new File([html],id+'-EDITABLE.'+(w?'doc':'xls'),{type:w?'application/msword':'application/vnd.ms-excel'}));
+ plog('تصدير نسخة قابلة للتعديل ('+(w?'Word':'Excel')+') — '+id);toast('تم إنشاء النسخة الإدارية — غير رسمية',4000)}
+ACT.xw=()=>xout('w');ACT.xx=()=>xout('x');
+const xCard=()=>hp('xexp')?`<div class="card"><h4>📝 نسخة إدارية قابلة للتعديل (غير رسمية)</h4><div class="grid"><button class="b" data-a="xw">📝 Word</button><button class="b" data-a="xx">📊 Excel</button></div><p class="mut">بدون ختم ولا QR تحقق — لا تُستخدم كتقرير رسمي. على الكمبيوتر تفتح بشكل أفضل.</p></div>`:'';
 /* ---------- report view / chain ---------- */
 function NEXT(r){if(r.stage==='guard'&&r.uid===ME.id)return{guard:'sent_leader',leader:'sent_sup',supervisor:'sent_off'}[r.role]||null;
  if(r.stage==='reviewed'&&ME.role==='leader')return'sent_sup';if(r.stage==='at_sup'&&ME.role==='supervisor')return'sent_off';return null}
-V.rep=async no=>{const r=await dbGet('r:'+no);if(!r)return go('home');const nx=NEXT(r),ak=r.arch?Object.keys(r.arch):[];
+V.rep=async no=>{const r=await dbGet('r:'+no);if(!r)return go('home');
+ if(CFG.gs&&r.uid===ME.id&&!r.orig&&!(r.arch&&r.arch.ORIGINAL)){await arch(r,'ORIGINAL');await dbSet('r:'+no,r)}
+ const nx=NEXT(r),isO=ME.role==='officer',ak=isO&&r.arch?Object.keys(r.arch):[];
+ XCUR={id:no,S:secs(r)};
  let h=BK+`<h3>تقرير ${esc(no)}</h3><div class="card c"><span class="pill">${STG[r.stage]}</span>${ak.length?`<small>🗄 أُرسل للأرشيف: ${ak.join(' · ')}</small>`:''}</div>`+secs(r).map(secHTML).join('');
  h+=`<div class="card"><h4>📤 المشاركة</h4><button class="b big" id="bpdf" data-a="spdf" disabled>⏳ جاري تجهيز PDF…</button><button class="b k" data-a="dpdf">⬇ تنزيل PDF</button><div class="grid">${shareLinks(waText(r),'Guard Shift Report '+r.no)}</div></div>`;
+ if(r.orig&&(isO||hp('edit')))h+=`<button class="b big" data-a="cmp" data-v="${esc(no)}">🔍 مقارنة مع الأصل</button>`;
+ h+=xCard();
  if(nx)h+=`<div class="card"><h4>➡ الخطوة التالية</h4><button class="b big ok" id="bsend" data-a="send" disabled>⏳ …</button><p class="mut">يرسل PDF + ملف التقرير عبر نافذة المشاركة. المستلم يفتح التطبيق ثم «استيراد تقرير».</p></div>`;
  if(r.stage==='at_leader'&&ME.role==='leader')h+=`<div class="card"><h4>مراجعة القائد</h4><textarea id="rn" placeholder="ملاحظة القائد (اختياري)"></textarea><button class="b big ok" data-a="rev" data-v="${esc(no)}">✔ تم الاطلاع</button></div>`;
- if((ME.role==='supervisor'&&r.stage==='at_sup'&&hp('edit'))||ME.role==='officer')h+=`<button class="b big y" data-a="edit" data-v="${esc(no)}">✏ تعديل التقرير</button>`;
- if(ME.role==='officer')h+=`<button class="b s r" data-a="rdel" data-v="${esc(no)}">🗑 حذف التقرير</button>`;
+ if((ME.role==='supervisor'&&r.stage==='at_sup'&&hp('edit'))||isO)h+=`<button class="b big y" data-a="edit" data-v="${esc(no)}">✏ تعديل التقرير</button>`;
+ if(isO)h+=`<button class="b s r" data-a="rdel" data-v="${esc(no)}">🗑 حذف التقرير</button>`;
  view(h);prepare(no,()=>repPDF(r),nx?{...r,stage:nx,log:[...r.log,{by:ME.name,at:now(),to:nx}]}:null,'📨 إرسال إلى '+(TO[nx]||'')+' (PDF + ملف)')};
 ACT.rev=async no=>{const r=await dbGet('r:'+no);r.rev={by:ME.name,at:now(),note:gv('rn').trim()};r.stage='reviewed';r.log.push({by:ME.name,at:now(),to:'reviewed'});
- arch(r,'REVIEWED',{text:'✔ مراجعة القائد: '+r.rev.by+(r.rev.note?'\n'+r.rev.note:'')});
+ await arch(r,'REVIEWED',{text:'✔ مراجعة القائد: '+r.rev.by+(r.rev.note?'\n'+r.rev.note:'')});
  await dbSet('r:'+no,r);go('rep',no)};
 ACT.rdel=async no=>{if(!confirm('حذف التقرير نهائياً؟'))return;await dbDel('r:'+no);await plog('حذف تقرير '+no);go('home')};
 V.edit=async no=>{PH={};const r=await dbGet('r:'+no);
@@ -403,15 +473,52 @@ ACT.esave=async no=>{const r=await dbGet('r:'+no),rs=gv('rs').trim();if(ME.role=
  for(const k in B)if(String(A[k]==null?'':A[k])!==String(B[k]))ch.push({k,f:A[k]==null?'':A[k],t:B[k]});
  if(r.rev&&ln!==r.rev.note)ch.push({k:'rev.note',f:r.rev.note,t:ln});
  if(!ch.length&&nc.ev.photo===r.check.ev.photo)return toast('لا توجد تغييرات');
+ if(!r.orig)r.orig=cl(r.check);
  if(ME.role==='supervisor'){
-  if(!r.orig)r.orig=cl(r.check);
   r.arch=r.arch||{};
-  if(!r.arch.ORIGINAL)arch(r,'ORIGINAL',{view:{...cl(r),check:cl(r.orig),amend:[],rev:null,stage:'guard',orig:null}});
+  if(!r.arch.ORIGINAL)await arch(r,'ORIGINAL',{view:{...cl(r),check:cl(r.orig),amend:[],rev:null,stage:'guard',orig:null}});
   r.amend.push({by:ME.name,at:now(),reason:rs,ch})}
  else await plog('تعديل صامت على '+no+': '+ch.map(chTxt).join(' | '));
  r.check=nc;if(ln!==null)r.rev.note=ln;
- if(ME.role==='supervisor')arch(r,'AMENDED',{force:1,text:'✏ تعديل المشرف '+ME.name+'\nالسبب · Reason: '+rs+'\n'+ch.map(chTxt).join('\n')});
+ if(ME.role==='supervisor')await arch(r,'AMENDED',{force:1,text:'✏ تعديل المشرف '+ME.name+'\nالسبب · Reason: '+rs+'\n'+ch.map(chTxt).join('\n')});
  await dbSet('r:'+no,r);toast('تم الحفظ');go('rep',no)};
+/* ---------- compare with the original (Officer / supervisor with edit permission) ---------- */
+V.cmp=async no=>{const r=await dbGet('r:'+no);if(!r||!r.orig||!(ME.role==='officer'||hp('edit')))return go('home');
+ const A=flat(r.orig),B=flat(r.check),g=v=>v==null?'':String(v),ks=[...new Set([...Object.keys(A),...Object.keys(B)])].filter(k=>g(A[k])!==g(B[k])),
+ ph=(r.orig.ev&&r.orig.ev.photo)!==(r.check.ev&&r.check.ev.photo),
+ rows=ks.map(k=>`<div class="card"><b>${esc(LB[k]||k)}</b><div class="rw"><span><small>الأصل · Original</small><span class="r">${esc(sv(k,A[k]))}</span></span><span><small>المعدّل · Current</small><span class="g">${esc(sv(k,B[k]))}</span></span></div></div>`).join('')+(ph?`<div class="card"><b>صورة الحدث</b><span class="y">تم تغيير الصورة</span></div>`:''),
+ am=r.amend.length?`<div class="card"><h4>تعديلات المشرف الرسمية</h4>${r.amend.map((a,i)=>`<div class="rw"><span>${i+1}) ${esc(a.by)} — ${fDT(a.at)}<small>السبب: ${esc(a.reason)}</small></span></div>`).join('')}</div>`:'';
+ view(`<button class="b s k" data-a="rep" data-v="${esc(no)}">← رجوع للتقرير</button><h3>🔍 مقارنة مع الأصل — ${esc(no)}</h3><div class="card c"><small>الأصل = ما سلّمه الحارس دون أي تعديل، وهو محفوظ ومختوم ولا يتغير.</small><span class="pill">${ks.length+(ph?1:0)} فروقات</span></div>`+(rows||'<p class="mut c">لا توجد فروقات في بيانات الفحص</p>')+am+`<button class="b big" data-a="opdf" data-v="${esc(no)}">📄 PDF النسخة الأصلية (بدون تعديلات)</button>`)};
+ACT.opdf=async no=>{const r=await dbGet('r:'+no);if(!r||!r.orig)return;toast('جاري تجهيز PDF الأصل…');
+ const b=await repPDF({...cl(r),check:cl(r.orig),amend:[],rev:null});dl(new File([b],no+'-ORIGINAL.pdf',{type:'application/pdf'}))};
+/* ---------- verification screen (QR on the PDF) ---------- */
+const VT={ORIGINAL:'✔ نسخة أصلية — كما سلّمها الحارس',ORIG:'✔ تقرير تفتيش أصلي',REVIEWED:'✔ نسخة راجعها قائد الشفت',AMENDED:'✔ نسخة معدّلة رسمياً بموافقة المشرف',SUBMITTED:'✔ نسخة مرفوعة للأوفيسر'};
+const vparse=t=>{const m=/[?&]v=([^&\s]+)/.exec(t);return m?decodeURIComponent(m[1]):t.trim()};
+V.vfy=async code=>{
+ const hd='<button class="b s k" data-a="vback">← رجوع</button><h3>🔎 التحقق من تقرير · Verify</h3>',
+ pick=`<div class="card"><button class="b big" data-a="vscan">📷 مسح رمز QR من التقرير</button><input id="vc" dir="ltr" placeholder="أو الصق رابط / رمز التحقق" style="margin-top:8px"><button class="b" data-a="vgo">تحقق</button></div>`;
+ if(!code)return view(hd+pick);
+ const i=code.lastIndexOf('.'),no=code.slice(0,i),h=code.slice(i+1);
+ view(hd+`<div class="card c"><b>${esc(no)}</b><small dir="ltr">${esc(h)}</small><div id="vr" class="mut">⏳ جاري التحقق…</div></div>`+pick);
+ const out=t=>{const o=$('#vr');if(o)o.innerHTML=t};
+ if(i<1||h.length<8)return out('<b class="r">رمز غير صالح</b>');
+ if(!CFG.gs)return out('<b class="y">هذا الجهاز غير مهيّأ للتحقق</b><p>استورد «إعدادات الفريق» مرة واحدة، أو افتح التطبيق على جهاز الأوفيسر/المشرف.</p>');
+ if(!navigator.onLine)return out('<b class="y">يلزم اتصال بالإنترنت للتحقق</b>');
+ try{const g=await gsv();if(g<3)return out('<b class="y">تعذر الاتصال، أو أن سكربت جوجل لم يُحدَّث إلى v3</b>');
+  const j=await(await fetch(CFG.gs+'?a=ver&key='+encodeURIComponent(CFG.orgKey)+'&no='+encodeURIComponent(no)+'&h='+encodeURIComponent(h))).json();
+  if(!j.ok)return out('<b class="r">خطأ في الاستعلام</b>');
+  if(!j.found)return out('<div class="r" style="font-size:20px;font-weight:bold">✘ غير مطابق</div><p>'+(j.known?'التقرير مسجّل في الأرشيف لكن محتوى هذا الملف لا يطابق أي نسخة مسجّلة — احتمال أنه عُدّل خارج النظام.':'لا يوجد تقرير بهذا الرقم في الأرشيف.')+'</p>');
+  const e=j.entry,s=e.sum||{},stt=e.tag==='ORIG'?(OV[s.s]||[s.s])[0]:(ST[s.s]||[s.s])[0];
+  out(`<div class="${j.superseded?'y':'g'}" style="font-size:20px;font-weight:bold">${VT[e.tag]||'✔ مسجّل في الأرشيف'}</div>`
+   +`<div class="rw"><span>الاسم</span><b>${esc(s.n||'—')}</b></div><div class="rw"><span>التاريخ</span><b>${esc(s.d||'—')}</b></div><div class="rw"><span>${e.tag==='ORIG'?'التقييم':'الوضع الأمني'}</span><b>${esc(stt||'—')}</b></div>`
+   +(e.tag==='ORIG'?'':`<div class="rw"><span>الجولات</span><b>${esc(s.rd==null?'—':s.rd)}</b></div><div class="rw"><span>التعديلات</span><b>${esc(s.am==null?'—':s.am)}</b></div>`)
+   +`<div class="rw"><span>سُجّلت في الأرشيف</span><b>${fDT(e.at)}</b></div>`
+   +(j.superseded?'<p class="y">⚠ يوجد إصدار أحدث لهذا التقرير في الأرشيف (مثلاً تعديل لاحق).</p>':'')
+   +'<small>قارن البيانات أعلاه بما هو مكتوب في الملف الذي بين يديك.</small>')
+ }catch(x){out('<b class="y">تعذر الاتصال بالسكربت</b>')}};
+ACT.vscan=()=>scan(null,r=>{if(r&&r.text)go('vfy',vparse(r.text))});
+ACT.vgo=()=>{const t=gv('vc').trim();if(t)go('vfy',vparse(t))};
+ACT.vback=()=>{try{history.replaceState(null,'',location.pathname)}catch(e){}ME?go(SHIFT?'shift':'home'):go('login')};
 /* ---------- inspections ---------- */
 V.insp=()=>{if(!hp('insp'))return go('home');const d=new Date(),dtl=fD(d)+'T'+fT(d);
  view(BK+`<div class="card"><h3>🔍 جولة تفتيشية مفاجئة</h3><label>المشرف القائم بالجولة</label><input value="${esc(ME.name)}" readonly><label>التاريخ والوقت</label><input id="idt" type="datetime-local" value="${dtl}"><label>الموقع / النقطة المفتشة</label><select id="ist">${CFG.sites.map((s,i)=>`<option value="${i}">${esc(s.replace('|',' · '))}</option>`).join('')}</select><label>الحارس / القائد المناوب</label><select id="ipr">${USERS.filter(u=>u.role==='guard'||u.role==='leader').map(u=>`<option value="${u.id}">${esc(u.name)} (${ROLES[u.role][0]})</option>`).join('')}</select><button class="b big" data-a="istart">▶ بدء التفتيش</button><p class="mut">يُسجَّل وقت الوصول الفعلي تلقائياً عند الضغط.</p></div>`)};
@@ -433,7 +540,7 @@ ACT.sclr=()=>{const c=$('#sig');c.getContext('2d').clearRect(0,0,c.width,c.heigh
 ACT.ifin=async()=>{const A=INS,al=rv('ial'),ov=rv('iov');if(!al||!ov)return toast('أكمل اليقظة والتقييم العام');
  const lead=A.whoRole==='leader',ans={};for(const x of IC.concat(lead?IL:[])){const v=rv('i_'+x[0]);if(v==='')return toast('أجب: '+x[1]);ans[x[0]]=+v}
  const sg=$('#sig'),rec={...A,al,ans,lead,ov,note:gv('icn').trim(),photo:PH.insp||'',sig:sg.hasInk?sg.toDataURL('image/png'):''};
- archI(rec);
+ toast('جاري حفظ التفتيش…',3000);await archI(rec);
  await dbSet('i:'+rec.id,rec);INS=null;
  if(ov==='1'||al==='r')notify('🔴 تفتيش: '+(ov==='1'?'تقييم غير مقبول':'حارس نائم/غائب'),iWa(rec));
  go('ins',rec.id)};
@@ -445,11 +552,11 @@ function isecs(i){const yn=(k,L)=>{const a=L.find(x=>x[0]===k);return[a[1],a[2],
  if(i.lead)S.push({t:['تقييم قائد الفريق','Shift Leader Assessment'],r:[yn('sup',IL),yn('sit',IL)]});
  S.push({t:['النتائج والإجراءات التصحيحية','Findings & Corrective Actions'],r:[['التقييم العام للنقطة','Overall Post Rating',ov[0]+' · '+ov[1],ov[2]],['ملاحظات وتوجيهات فورية','Immediate Corrective Action',i.note,'',i.photo],...(i.sig?[['توقيع / إقرار الحارس','Guard Acknowledgement','تم التوقيع · Signed','g',i.sig]]:[])]});
  return S}
-const ipdf=i=>mkPDF(isecs(i),'تقرير جولة تفتيشية','Surprise Inspection Report',i.id,{g:'#00b86b',y:'#ffc400',r:'#e0102f'}[OV[i.ov][2]]);
+const ipdf=async i=>mkPDF(isecs(i),'تقرير جولة تفتيشية','Surprise Inspection Report',i.id,{g:'#00b86b',y:'#ffc400',r:'#e0102f'}[OV[i.ov][2]],await vfo(i,i.id,'تفتيش · Inspection'));
 const iWa=i=>['🔍 SOS PALESTINE - SPOT INSPECTION','━━━━━━━━━━━━━━━━━━━━','Inspector: '+i.by,'Arrival: '+fDT(i.arr),'Inspection time: '+fDT(i.dt),'Post: '+i.site.replace('|',' / '),'On duty: '+i.whoName+' ('+ROLES[i.whoRole][1]+')','Alertness: '+AL[i.al][1],
  ...IC.map(x=>x[2]+': '+(i.ans[x[0]]==1?'Yes':'NO')),...(i.lead?IL.map(x=>x[2]+': '+(i.ans[x[0]]==1?'Yes':'NO')):[]),'Overall rating: '+OV[i.ov][1],i.note?'Corrective action: '+i.note:'','━━━━━━━━━━━━━━━━━━━━','Inspection No: '+i.id].filter(Boolean).join('\n');
-V.ins=async id=>{const i=await dbGet('i:'+id);if(!i)return go('home');
- view(BK+`<h3>تقرير تفتيش ${esc(id)}</h3>`+isecs(i).map(secHTML).join('')+`<div class="card"><h4>📤 المشاركة</h4><button class="b big" id="bpdf" data-a="spdf" disabled>⏳ جاري تجهيز PDF…</button><button class="b k" data-a="dpdf">⬇ تنزيل PDF</button>${ME.role!=='officer'?`<button class="b big ok" id="bsend" data-a="send" disabled>⏳ …</button>`:''}<div class="grid">${shareLinks(iWa(i),'Inspection Report '+id)}</div></div>`);
+V.ins=async id=>{const i=await dbGet('i:'+id);if(!i)return go('home');XCUR={id,S:isecs(i)};
+ view(BK+`<h3>تقرير تفتيش ${esc(id)}</h3>`+isecs(i).map(secHTML).join('')+`<div class="card"><h4>📤 المشاركة</h4><button class="b big" id="bpdf" data-a="spdf" disabled>⏳ جاري تجهيز PDF…</button><button class="b k" data-a="dpdf">⬇ تنزيل PDF</button>${ME.role!=='officer'?`<button class="b big ok" id="bsend" data-a="send" disabled>⏳ …</button>`:''}<div class="grid">${shareLinks(iWa(i),'Inspection Report '+id)}</div></div>`+xCard());
  prepare(id,()=>ipdf(i),ME.role!=='officer'?i:null,'📨 إرسال إلى الأوفيسر (PDF + ملف)')};
 V.inl=async()=>{if(!hp('insp'))return go('home');const l=(await dbAll('i:')).sort((a,b)=>b.arr-a.arr);
  view(BK+'<h3>📋 سجل التفتيش</h3>'+(l.length?l.map(i=>`<div class="card li" data-a="ins" data-v="${esc(i.id)}"><b>${esc(i.whoName)}</b> <span class="${OV[i.ov][2]}">${OV[i.ov][0]}</span><small>${fDT(i.arr)} · ${esc(i.site.split('|')[0])} · ${esc(i.by)}</small></div>`).join(''):'<p class="mut c">لا توجد تفتيشات</p>'))};
@@ -531,13 +638,13 @@ V.set=async()=>{const pv=(await dbGet('priv'))||[],show=localStorage.pl==='1',on
  <div class="card"><h4>☁ مزامنة الإعدادات</h4><p class="mut">كل تعديل في الحسابات أو التوزيع أو المهام أو الصلاحيات أو التوقيت أو المواقع يُرفع تلقائياً ويسحبه كل جهاز عند فتح التطبيق. رابط السكربت نفسه يصل كل جهاز مرة واحدة عبر ملف إعدادات الفريق.</p><button class="b" data-a="cpush">☁ رفع الإعدادات الحالية الآن</button><button class="b k" data-a="sync">🔄 سحب الإعدادات من السحابة</button><button class="b k" data-a="texp">📤 تصدير إعدادات الفريق (نسخة احتياطية / جهاز جديد)</button></div>
  <div class="card"><h4>📍 مواقع التفتيش</h4>${CFG.sites.map((s,i)=>`<div class="rw"><span>${esc(s.replace('|',' · '))}</span><button class="b s r" data-a="sdel" data-v="${i}">حذف</button></div>`).join('')}<input id="sa" placeholder="الاسم بالعربي" style="margin-top:8px"><input id="se" placeholder="Name in English" style="margin-top:6px"><button class="b" data-a="sadd">إضافة موقع</button></div>
  <div class="card c"><h4>🖨 رموز QR للطباعة (تحتاج إنترنت)</h4><div class="grid">${Object.keys(POSTS).map(k=>`<div><img class="th" style="margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent('SOS|'+k)}" alt="QR"><small>${POSTS[k].ar} — SOS|${k}</small></div>`).join('')}</div></div>
- <div class="card"><h4>🕵 السجل الخاص (يراه الأوفيسر فقط)</h4><button class="b" data-a="plt">${show?'إخفاء السجل':'إظهار السجل'}</button>${show?(pv.length?pv.slice().reverse().map(a=>`<div class="rw"><span>${esc(a.txt)}</span><small>${fDT(a.at)}<br>${esc(a.by)}</small></div>`).join(''):'<p class="mut">السجل فارغ</p>'):''}</div>`)};
+ <div class="card"><h4>🕵 السجل الخاص (يراه الأوفيسر فقط)</h4><button class="b" data-a="plt">${show?'إخفاء السجل':'إظهار السجل'}</button>${show?(pv.length?pv.slice().reverse().map(a=>`<div class="rw"><span>${esc(a.txt)}</span><small>${fDT(a.at)}${BR}${esc(a.by)}</small></div>`).join(''):'<p class="mut">السجل فارغ</p>'):''}</div>`)};
 ACT.ssave=async()=>{CFG.wa=gv('swa').replace(/\D/g,'')||CFG.wa;CFG.email=gv('sem').trim();CFG.round=Math.max(5,+gv('srd')||CFG.round||45);
  const w=+gv('snw'),e=+gv('sne');CFG.netw=w>0?w:CFG.netw;CFG.nete=e>CFG.netw?e:Math.max(CFG.nete,CFG.netw+1);
  CFG.gs=gv('sgs').trim();CFG.tg=gv('stg').trim();GSV=null;await persist();await plog('تعديل إعدادات الأوفيسر');toast('تم الحفظ')};
 ACT.stest=async()=>{await ACT.ssave();if(!CFG.gs)return toast('ألصق رابط السكربت أولاً');toast('جاري الإرسال…');
  try{await postGS({title:'✅ اختبار SOS Guard',text:'✅ SOS Guard test — '+fDT(now())});GSV=null;const g=await gsv();
-  toast('تم الإرسال — تحقق من التلجرام والبريد. '+(g>=2?'السكربت v2 ✔ (أرشفة ومزامنة تعمل)':'⚠ السكربت قديم v1: انشر v2 للأرشفة والمزامنة'),7000)}
+  toast('تم الإرسال — تحقق من التلجرام والبريد. '+(g>=3?'السكربت v3 ✔ (أرشفة ومزامنة وتحقق تعمل)':g>=2?'⚠ السكربت v2: انشر v3 ليعمل التحقق بالـ QR':'⚠ السكربت قديم v1: انشر v3'),7000)}
  catch(e){toast('فشل: '+e.message+' (تأكد من الرابط وأن الوصول Anyone)',6000)}};
 ACT.sflush=async()=>{toast('جاري الإرسال…');await flush();V.set()};
 ACT.cpush=async()=>{if(ME.role!=='officer')return;if(!CFG.gs)return toast('ألصق رابط السكربت أولاً');CFG.ver=now();CFG.pend=1;await dbSet('cfg',CFG);toast('جاري الرفع…');const r=await pushCfg();toast(syncMsg(r),5000)};
@@ -551,7 +658,34 @@ ACT.plt=()=>{localStorage.pl=localStorage.pl==='1'?'0':'1';V.set()};
  await seed();
  if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){const b=$('#banner');b.innerHTML='يوجد تحديث جديد <button onclick="location.reload()">تحديث الآن</button>';b.hidden=false}})}
- const sid=await dbGet('session');
- if(sid&&user(sid)){ME=user(sid);await migr48();SHIFT=(await dbGet('shift:'+sid))||null;go(SHIFT?'shift':'home')}else go('login');
+ const sid=await dbGet('session'),vq=new URLSearchParams(location.search).get('v');
+ if(sid&&user(sid)){ME=user(sid);await migr48();SHIFT=(await dbGet('shift:'+sid))||null;vq?go('vfy',vq):go(SHIFT?'shift':'home')}
+ else vq?go('vfy',vq):go('login');
  flush();pullCfg();
 })();
+```
+
+---
+
+## `sw.js` (v12)
+
+```javascript
+const V='sos-guard-v12';
+const FILES=['./','index.html','style.css','app.js','manifest.json','icon.svg','jsQR.js','logo.png'];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(f=>c.add(new Request(f,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch',e=>{
+  const r=e.request;
+  if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+  e.respondWith(
+    fetch(r,{cache:'no-cache'}).then(res=>{
+      if(res.ok&&!new URL(r.url).search){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}
+      return res;
+    }).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match('index.html')))
+  );
+});
+```
