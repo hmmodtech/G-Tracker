@@ -1,4 +1,4 @@
-const V = 'sos-guard-v13';
+const V = 'sos-guard-v14';
 const FILES = [
   './',
   'index.html',
