@@ -6,10 +6,10 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#050b1a",
-  "theme_color": "#050b1a",
+  "background_color": "#050b18",
+  "theme_color": "#050b18",
   "icons": [
-    {"src": "logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
     {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
   ]
 }
